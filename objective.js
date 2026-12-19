@@ -108,15 +108,15 @@ window.Demolition=class Demolition{
  makeAttack(id,redirect=false){
    this.target=id;
    const p=this.byID[id],sign=id==='A'?-1:1,plan=this.attack;
-   const wide=plan==='wide'||random()<.43,main=wide?22.5:15;
+   const wide=plan==='wide'||random()<.43,main=wide?28:18;
    const same=this.g.people.filter(b=>b.team===1&&b.hp>0);
    const pts=[[2.6,4.8],[-5.2,2.7],[4.9,-1.3],[-4.2,-3.8],[0,-5]];
    for(const b of same){
      const i=b.coverIndex,carrier=b===this.bomb.carrier;
      const fake=!carrier&&(plan==='bait'&&i>=2||plan==='late'&&i===3);
      const mid=!carrier&&(plan==='split'&&i>=2||plan==='mid'&&i!==0||plan==='wide'&&i===3);
-     const lane=fake?-sign*18:mid?sign*4.65:sign*(i===1&&plan!=='push'?(wide?13:22):main)+roll(1.75);
-     b.steps=redirect?[]:[this.snap(lane,-15+roll(3)),this.snap(lane+roll(1.4),-3+roll(2))];
+     const lane=fake?-sign*23:mid?sign*5.7:sign*(i===1&&plan!=='push'?(wide?16:28):main)+roll(1.75);
+     b.steps=redirect?[]:[this.snap(lane,-19+roll(3)),this.snap(lane+roll(1.4),-3+roll(2))];
      if(fake&&!redirect)b.steps.push(this.snap(-p.x,4));
      if(mid&&!redirect)b.steps.push(this.snap(sign*6,5+roll(1.6)));
      if(!mid&&!fake&&!redirect)b.steps.push(this.snap(lane,3.4+roll(1.4)));
@@ -137,11 +137,12 @@ window.Demolition=class Demolition{
  get canPass(){
    return this.g.me.carrying&&this.age<6&&!this.bomb.actor&&!this.g.pauseTime&&this.allies.length>1;
  }
- pass(){
-   if(!this.canPass)return;
-   const bots=this.allies.filter(a=>!a.human);
+ pass(carrier=this.g.me){
+   if(!carrier?.carrying||this.age>=6||this.bomb.actor||this.g.pauseTime)return;
+   const bots=this.g.people.filter(a=>a.team===1&&a.hp>0&&!a.human);
+   if(!bots.length)return;
    const b=bots.find(a=>a.role==='support')||bots[0];
-   this.give(b);b.steps=this.g.me.steps.slice();b.lag=max(b.lag,1.15);
+   this.give(b);b.steps=carrier.steps.slice();b.lag=max(b.lag,1.15);
  }
  died(b){
    const q=this.bomb;
@@ -180,10 +181,10 @@ window.Demolition=class Demolition{
      if(!this.runner?.hp)this.runner=attackBots.sort((a,b)=>this.pathLength(a,q)-this.pathLength(b,q))[0]||null;
    }
    if(initial)return;
-   if(g.me.hp&&g.me.human)for(const foe of g.people){
-     if(foe.hp>0&&foe.team!==g.side&&distance(g.me,foe)<36&&cos(angle(g.me,foe)-g.me.yaw)>.65&&g.nav.trace(g.me,foe)===1)this.spot(g.me,foe);
+   for(const human of g.people)if(human.hp&&human.human&&!human.blind)for(const foe of g.people){
+     if(foe.hp>0&&foe.team!==human.team&&distance(human,foe)<36&&cos(angle(human,foe)-human.yaw)>.65&&!g.grenades?.blocked(human,foe)&&g.nav.trace(human,foe)===1)this.spot(human,foe);
    }
-   if(q.carrier?.human&&this.age>5.68&&this.age<6&&distance(q.carrier,this.startPos)<1&&!q.actor)this.pass();
+   if(q.carrier?.human&&this.age>5.68&&this.age<6&&distance(q.carrier,this.startPos)<1&&!q.actor)this.pass(q.carrier);
    const report=Array.from(this.info[0].values()).filter(r=>t-r.at<3.2&&r.z>-10);
    const [a,b]=this.sites.map(p=>report.reduce((s,r)=>s+(r.x*p.x>0&&abs(r.x)>6?(r.pack?3:r.identified?1:.5):0),0));
    const alert=max(a,b)>=1.5&&a!==b?(a>b?'A':'B'):null;
@@ -199,7 +200,7 @@ window.Demolition=class Demolition{
      if(id!==this.target&&t>(this.retarget||0)){
        this.retarget=t+4;this.makeAttack(id,true);this.say('Группа идёт на '+id);
      }
-   }else if(q.carrier&&!this.shifted&&this.age>5&&this.age<20&&q.carrier.z<1&&ts.length>=3){
+   }else if(q.carrier&&!this.shifted&&this.age>5&&this.age<24&&q.carrier.z<1&&ts.length>=3){
      const spotted=Array.from(this.info[1].values()).filter(r=>t-r.at<3.6&&r.x*this.byID[this.target].x>0&&abs(r.x)>7);
      if(spotted.length>=3&&random()<.4){
        this.shifted=true;this.makeAttack(other(this.target),true);
@@ -283,7 +284,7 @@ window.Demolition=class Demolition{
      if(b===this.runner&&!q.carrier&&!q.planted)return {point:q,range:.7,urgent:true};
      if(!q.planted){
        if(this.age<b.lag)return {point:b,range:.5,watch:p};
-       while(b.steps.length&&(distance(b,b.steps[0])<1.7||this.age>12||b.z>b.steps[0].z+2))b.steps.shift();
+       while(b.steps.length&&(distance(b,b.steps[0])<1.7||this.age>15||b.z>b.steps[0].z+2))b.steps.shift();
        if(b.steps.length)return {point:b.steps[0],range:.9};
        if(b.carrying)return {point:p,range:.45,urgent:true};
      }

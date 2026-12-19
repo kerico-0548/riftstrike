@@ -1,12 +1,12 @@
 // Port 07. The two yards share a mid crane and have distinct flanking routes.
 window.buildPort = function buildPort(geo) {
-  const width=56,depth=68;
-  const sites=[{id:'A',x:-18,z:14,r:3.7},{id:'B',x:17,z:10,r:3.7}];
+  const width=70,depth=84;
+  const sites=[{id:'A',x:-22,z:17,r:3.7},{id:'B',x:22,z:13,r:3.7}];
   const walls = [];
-  const spawns = [1,-1].map(s => [0,-7,7,-17,17].map(x => ({x:s*x || 0,z:30*s})));
+  const spawns = [1,-1].map(s => [0,-5,5,-24,24].map(x => ({x:s*x || 0,z:37*s})));
   // Only horizontal dimensions use the dock's modular grid. All public coordinates
   // and collision extents are in world metres. Keep cover and eye heights unchanged.
-  const sx=width/44,sz=depth/54;
+  const sx=width/50,sz=depth/60;
   const metre=([x,y,z])=>[x*sx,y,z*sz];
   const amber='#f0852c', dark='#263745', steel='#455863', ivory='#f3efda',
     light='#a8b4b1', sun='#ffcc6d', asphalt='#a1998a', shade='#656973',
@@ -43,8 +43,10 @@ window.buildPort = function buildPort(geo) {
     walls.push({x:x*sx,z:z*sz,w:w*sx,d:d*sz,h});
     const l=x-w/2, r=x+w/2, f=z-d/2, n=z+d/2, dx=h*.6/sx, dz=h*.4/sz, yy=.015;
     // Project the two exposed edges onto the tarmac. The contact strip is darker.
-    quad([l,yy,n],[l+dx,yy,n+dz],[r+dx,yy,n+dz],[r,yy,n],shade,3);
-    quad([r,yy,n],[r+dx,yy,n+dz],[r+dx,yy,f+dz],[r,yy,f],shade,3);
+    if(!geo.dynamicShadows){
+      quad([l,yy,n],[l+dx,yy,n+dz],[r+dx,yy,n+dz],[r,yy,n],shade,3);
+      quad([r,yy,n],[r+dx,yy,n+dz],[r+dx,yy,f+dz],[r,yy,f],shade,3);
+    }
     flat(x,z,w+.14,d+.14,'#525962',.018,3);
   }
   function hazard(f,center,y,w,h,off=.02) {
@@ -68,14 +70,16 @@ window.buildPort = function buildPort(geo) {
   // Road paint, crane rails and recessed service channels.
   flat(0,0,120,120,asphalt,0,3);
   for(const s of [-1,1]) {
-    flat(s*19.7,0,4.6,54,'#b4b0a7',.002,1);
-    flat(s*17.24,0,.12,54,paint);
-    flat(s*8.15,0,.55,54,'#565b60',.004,4);
-    flat(s*8.15,0,.22,54,'#969895',.007,4);
-    flat(s*6.66,0,.13,54,paint);
-    for (let z=-25;z<=25;z+=3.8) {
+    flat(s*21.2,0,7.6,60,'#b4b0a7',.002,1);
+    flat(s*17.24,0,.12,60,paint);
+    flat(s*23.63,0,.1,60,ivory);
+    flat(s*8.15,0,.55,60,'#565b60',.004,4);
+    flat(s*8.15,0,.22,60,'#969895',.007,4);
+    flat(s*6.66,0,.13,60,paint);
+    for (let z=-28;z<=28;z+=3.8) {
       flat(3.08*s,z,.099,1.87,'#e1ddc6');
       flat(12*s,z,.09,1.4,'#e1ddc6');
+      flat(22*s,z,.09,1.27,paint);
     }
     flat(0,s*21.56,36,.12,ivory,.009);
     flat(0,s*21.96,36,.17,paint,.009);
@@ -218,7 +222,7 @@ window.buildPort = function buildPort(geo) {
 
   // West court: a reefer stack, a low crosswall and a freestanding power unit.
   // Teams can swing wide behind the unit or cut through from the crane rails.
-  freight(-19,15.82,6,3,[red,'#b74427']);
+  freight(-19.1,16.96,6,3,[red,'#b74427']);
   freight(-12.9,6.3,5.5,3.1,[sea]);
   supply(-12.12,19.01,2.48,2.38,1.93,false);
   {
@@ -254,8 +258,8 @@ window.buildPort = function buildPort(geo) {
 
   // East loading bay: open on three sides with a sheltered back route.
   // The cantilever is high enough for jumping players to cross underneath.
-  freight(19.71,6,4.58,7.2,['#335e7c','#9c4937']);
-  supply(15.85,3.63,3.14,1.85,2.24,false);
+  freight(20.86,6,4.22,7.2,['#335e7c','#9c4937']);
+  supply(16.7,3.74,4.1,2.14,2.24,false);
   supply(17.51,15.46,2.06,2.49,1.19,true);
   {
     const x=8.74,z=8.28,w=2.13,d=3.35,h=5.26;
@@ -270,20 +274,20 @@ window.buildPort = function buildPort(geo) {
       f.panel(0,3.817,l-.564,1.299,'#204352',.03,4);
       for(let k=0;k<4;k++)f.panel(0,3.384+k*.265,l-.69,.091,'#729598',.05);
     }
-    const roofX=13.265,roofZ=8.141;
-    flat(roofX+2.56,roofZ+1.72,10.48,5.28,shade,.014,3);
-    box(roofX,5.316,roofZ,10.48,.173,5.28,'#425f6d',4);
-    for(let i=0;i<8;i++){
+    const roofX=13.865,roofZ=8.141;
+    if(!geo.dynamicShadows)flat(roofX+2.56,roofZ+1.72,11.68,5.28,shade,.014,3);
+    box(roofX,5.316,roofZ,11.68,.173,5.28,'#425f6d',4);
+    for(let i=0;i<9;i++){
       const a=8.68+i*1.308;
       box(a,5.184,roofZ,.138,.25,5.33,'#8eaaab',4);
       if(i%2)box(a,5.035,roofZ,.176,.065,2.128,'#fff0c1',5);
     }
     for(const s of [-1,1]){
       const v=roofZ+2.573*s;
-      box(roofX,5.307,v,10.57,.435,.169,'#197781',4);
-      box(roofX,5.53,v,10.619,.061,.202,'#8dd0c9');
-      box(roofX,5.083,v,10.532,.096,.194,dark);
-      const f=face(roofX,roofZ,10.478,5.352,s===1?0:2);
+      box(roofX,5.307,v,11.77,.435,.169,'#197781',4);
+      box(roofX,5.53,v,11.819,.061,.202,'#8dd0c9');
+      box(roofX,5.083,v,11.732,.096,.194,dark);
+      const f=face(roofX,roofZ,11.678,5.352,s===1?0:2);
       for(let i=-1;i<=1;i+=2) {
         f.panel(i*3.94,5.305,1.512,.106,'#fff5b4',.024,5);
         f.panel(i*2.365,5.305,1.213,.106,'#a5e3d4',.024,5);
@@ -315,12 +319,12 @@ window.buildPort = function buildPort(geo) {
       box(x,9.84,j*2.835,2.871,.075,.089,paint);
     }
     box(x,9.395,0,3.03,1.416,3.33,amber,4);
-    flat(x+4.57/sx,3.27/sz,2.6,4.2,shade,.015,3);
+    if(!geo.dynamicShadows)flat(x+4.57/sx,3.27/sz,2.6,4.2,shade,.015,3);
   }
   box(0,9.58,0,22.58,1.49,2.49,amber,4);
   box(0,8.82,0,22.79,.196,2.67,'#8f4229');
   box(0,10.38,0,22.9,.184,2.57,'#ffb644');
-  flat(5.675/sx,3.79/sz,22.77,2.74,shade,.015,3);
+  if(!geo.dynamicShadows)flat(5.675/sx,3.79/sz,22.77,2.74,shade,.015,3);
   for(const s of [-1,1]) {
     const f=face(0,0,22.58,2.49,s>0?0:2);
     f.panel(0,9.574,3.47,1.423,'#233b47');
@@ -337,35 +341,136 @@ window.buildPort = function buildPort(geo) {
     box(2.43*s,7.721,-s*.718,.057,2.02,.06,dark);
     box(0,6.738,s*.715,5.44,.37,.254,'#dc671c',4);
   }
+  // Two customs checkpoints break up the new spawn aprons. The raised gate
+  // beams leave open lanes underneath, with alternative routes on both sides.
+  for(const s of [-1,1]){
+    const color=s>0?'#136d8c':'#bd5128',lamp=s>0?'#7ceaff':'#ffc669',z=23.54*s;
+    for(const k of [-1,1]){
+      const x=5.86*k,w=2.1,d=2.51;
+      solid(x,z,w,d,5.08);
+      box(x,.66,z,w,1.32,d,'#9b9e99',1);
+      box(x,2.52,z,w,2.44,d,color,4);
+      box(x,4.24,z,w,1.09,d,steel,4);
+      box(x,5,z,w+.14,.45,d+.19,dark);
+      for(let i=0;i<4;i++){
+        const f=face(x,z,w,d,i),l=f.span;
+        f.panel(0,4.207,l-.13,.759,'#202f39',.017);
+        for(const j of [-1,1]){
+          f.panel(j*.232*l,4.22,.44*l,.582,'#69818a',.029);
+          f.panel(j*.232*l,4.027,.44*l,.175,'#455969',.036);
+          f.panel(j*.232*l,4.362,.44*l,.055,'#b1cecc',.036);
+        }
+        hazard(f,0,1.113,l,.222);
+        f.panel(0,3.588,l,.083,lamp,.031,5);
+        if(i%2){
+          f.panel(0,2.38,l*.707,1.175,'#263946');
+          for(let j=0;j<5;j++)f.panel(0,1.964+j*.208,l*.65,.063,'#7c909c',.037);
+        }else{
+          for(let j=-1;j<2;j++)f.slash(j*.35,2.475,.2,.9,.42,j===1?lamp:ivory);
+          f.panel(0,1.742,1.39,.057,dark,.023);
+        }
+      }
+      box(x,5.568,z,.139,.719,.141,steel);
+      box(x,5.978,z,.202,.171,.201,lamp,5);
+      // Shorter crash barriers allow a player to check the side exit.
+      const u=14.32*k,v=23.92*s;
+      solid(u,v,3.152,1.3,1.267);
+      box(u,.633,v,3.152,1.267,1.3,'#9fa49d',1);
+      box(u,1.264,v,3.252,.121,1.392,color,4);
+      for(const i of [0,2])hazard(face(u,v,3.152,1.3,i),0,.831,3.13,.379);
+    }
+    box(0,5.273,z,11.925,.224,1.544,dark);
+    box(0,5.95,z,11.873,.164,1.47,color);
+    for(let i=0;i<13;i++){
+      const x=i*.861-5.167;
+      beam([x-.423,5.623-(i%2?.29:-.29),z],[x+.423,5.623+(i%2?.29:-.29),z],.139,.149,steel);
+    }
+    for(let i=-1;i<=1;i++){
+      box(i*3.48,5.105,z,1.397,.144,.36,steel);
+      box(i*3.48,5.016,z,1.281,.049,.289,'#ffe9bf',5);
+    }
+  }
+  // Service lanes run behind the original stacks. A staggered turn around
+  // the quayside winches prevents an unobstructed line along either boundary.
+  for(const s of [-1,1]){
+    const x=23.16*s,z=.34*s,w=3.68,d=2.7;
+    solid(x,z,w,d,2.114);
+    box(x,.621,z,w,1.242,d,'#828f93',1);
+    box(x,1.33,z,w+.04,.191,d+.03,dark,4);
+    box(x,1.694,z,w-.271,.629,d-.32,'#d57827',4);
+    box(x,2.067,z,w-.173,.132,d-.182,steel,4);
+    for(const i of [0,2]){
+      const f=face(x,z,w,d,i);
+      hazard(f,0,.996,w,.262);
+      for(const k of [-1,1]) {
+        f.panel(.935*k,.434,1.327,.344,'#46545d',.02);
+        f.panel(.935*k,.478,1.101,.049,'#172c34',.035);
+      }
+    }
+    for(const k of [-1,1]){
+      const u=x+.943*k;
+      box(u,2.15,z,.936,.147,1.108,dark);
+      box(u,2.34,z,.611,.356,.69,steel);
+      box(u,2.561,z,.897,.132,.983,'#b1aba0',4);
+    }
+    // The customs office at the shore is deep cover, with routes both
+    // through the pier and around the loading bay.
+    const a=20.863*s,b=20.07*s;
+    solid(a,b,3.192,4.173,3.84);
+    box(a,1.79,b,3.192,3.58,4.173,'#286774',2);
+    box(a,3.725,b,3.419,.323,4.521,'#253745',4);
+    box(a,4.314,b,1.922,.875,2.61,'#989d96',2);
+    box(a,4.804,b,2.096,.154,2.851,steel);
+    for(let i=0;i<4;i++){
+      const f=face(a,b,3.192,4.173,i);
+      f.panel(0,.37,f.span,.741,'#556169',.03,1);
+      f.panel(0,2.654,f.span-.312,1.046,dark,.02);
+      for(let k=-1;k<=1;k++) {
+        const u=(f.span-.392)/3;
+        f.panel(k*u,2.654,u-.093,.881,'#829ea1',.043);
+        f.panel(k*u,2.902,u-.093,.29,'#536b7d',.053);
+      }
+      if(i%2===0)hazard(f,0,.88,f.span,.194);
+    }
+    // Low overhead service pipes link the two piers without blocking a route.
+    const outer=24.972*s;
+    for(const k of [-1,1]){
+      const z=20.634*s+k*.871;
+      box(outer,4.617,z,.185,4.343,.179,steel);
+      box((outer+a)/2,6.732,z,Math.abs(outer-a)+.26,.239,.237,k>0?amber:light);
+      box(a,5.674,z,.237,2.023,.237,k>0?amber:light);
+      beam([outer,5.197,z],[outer-s*.973,6.606,z],.086,.092,dark);
+    }
+  }
   // Perimeter walls, terminal sheds and wire railings.
   for(const s of [-1,1]) {
-    solid(0,s*27.5,44,1,3.36);
-    box(0,1.68,s*27.5,44,3.36,1,'#acada7',1);
-    box(0,3.33,s*27.5,44,.143,1.14,dark);
-    const f=face(0,s*27.5,44,1,s>0?2:0);
-    f.panel(0,.62,44,1.24,steel);
-    for(let j=-5;j<=5;j++) f.part(j*4,1.68,.22,3.36,.147,'#7a8789');
+    solid(0,s*30.5,50,1,3.36);
+    box(0,1.68,s*30.5,50,3.36,1,'#acada7',1);
+    box(0,3.33,s*30.5,50,.143,1.14,dark);
+    const f=face(0,s*30.5,50,1,s>0?2:0);
+    f.panel(0,.62,50,1.24,steel);
+    for(let j=-6;j<=6;j++) f.part(j*4,1.68,.22,3.36,.147,'#7a8789');
     f.panel(0,1.62,10.32,3.24,'#546469',.077,2);
     f.panel(0,1.62,.16,3.24,dark,.106);
     hazard(f,0,.3,10.32,.383,.119);
-    box(0,4.41,s*30.6,18.3,4.51,5.1,'#7c9094',2);
-    box(0,6.638,s*30.6,18.82,.264,5.62,dark);
-    const u=face(0,s*30.6,18.3,5.1,s>0?2:0);
+    box(0,4.41,s*33.6,18.3,4.51,5.1,'#7c9094',2);
+    box(0,6.638,s*33.6,18.82,.264,5.62,dark);
+    const u=face(0,s*33.6,18.3,5.1,s>0?2:0);
     u.panel(0,5.36,18.19,1.36,dark);
     for(let k=-6;k<=6;k++) u.panel(1.38*k,5.36,1.3,1.133,k%3?'#5c797e':'#799496',.032);
-    for(let j=0;j<4;j++) box(-5.57+j*3.23,7.025,s*30.41,1.29,.79,1.87,light,2);
-    solid(22.5*s,0,1,56,2.49);
-    box(22.5*s,1.245,0,1,2.49,56,'#acaca4',1);
-    box(22.5*s,2.465,0,1.116,.151,56,'#65757e');
-    const g=face(22.5*s,0,1,56,s>0?3:1);
-    g.panel(0,.376,56,.752,'#64757b');
-    g.panel(0,1.807,56,.172,paint);
-    for(let j=-7;j<=7;j++) g.part(3.83*j,2.944,.115,1.372,.14,steel,-.243);
-    for(let j=0;j<2;j++) g.part(0,2.997+.429*j,55.94,.054,.072,steel,-.236);
+    for(let j=0;j<4;j++) box(-5.57+j*3.23,7.025,s*33.41,1.29,.79,1.87,light,2);
+    solid(25.5*s,0,1,62,2.49);
+    box(25.5*s,1.245,0,1,2.49,62,'#acaca4',1);
+    box(25.5*s,2.465,0,1.116,.151,62,'#65757e');
+    const g=face(25.5*s,0,1,62,s>0?3:1);
+    g.panel(0,.376,62,.752,'#64757b');
+    g.panel(0,1.807,62,.172,paint);
+    for(let j=-8;j<=8;j++) g.part(3.83*j,2.944,.115,1.372,.14,steel,-.243);
+    for(let j=0;j<2;j++) g.part(0,2.997+.429*j,61.94,.054,.072,steel,-.236);
     for (const z of [-19.2,13.4]) {
-      const x=21.5*s;
-      box(21.817*s,2.423,z,.952,.258,.401,steel);
-      beam([x,3.22,z],[22*s,2.499,z],.085,.102,dark);
+      const x=24.5*s;
+      box(24.817*s,2.423,z,.952,.258,.401,steel);
+      beam([x,3.22,z],[25*s,2.499,z],.085,.102,dark);
       box(x,5.3,z,.144,5.85,.151,steel);
       box(x,8.255,z,.133,.163,2.55,dark);
       for(let j=-1;j<2;j++) {
@@ -373,6 +478,63 @@ window.buildPort = function buildPort(geo) {
         box(x-.17*s,8.206,z+j*.809,.066,.369,.539,'#ffe9b0',5);
       }
     }
+  }
+  // The operator's cab and service rail make the bridge identifiable from
+  // either spawn, even when the lower cargo lanes are obscured.
+  box(-5.96,10.698,0,3.187,.435,2.877,dark,4);
+  box(-5.96,11.346,0,2.738,.918,2.573,amber,4);
+  box(-5.96,12.473,0,2.746,1.441,2.58,'#263f52',4);
+  box(-5.96,13.269,0,3.06,.192,2.922,amber);
+  for(let i=0;i<4;i++){
+    const cab=face(-5.96,0,2.746,2.58,i);
+    for(let k=-1;k<=1;k++){
+      cab.panel(k*.765,12.489,.704,1.124,'#84aab5',.022);
+      cab.panel(k*.765,12.195,.704,.546,'#365664',.036);
+      cab.panel(k*.765,12.899,.704,.058,'#e2efe2',.04);
+    }
+  }
+  box(-5.7,14.22,.42,.089,2.13,.089,dark);
+  box(-5.7,15.371,.42,.155,.245,.149,'#ff632b',5);
+  for(const s of [-1,1]){
+    box(1.813,11.329,s*1.105,9.038,.082,.084,paint);
+    box(1.813,10.95,s*1.105,9.038,.057,.061,paint);
+    for(let i=0;i<7;i++)box(-2.659+i*1.489,10.878,s*1.105,.075,.94,.068,paint);
+  }
+  // A tapered harbour control tower to the west. Its overhanging glass
+  // observation deck uses flat facets instead of a separate mesh asset.
+  {
+    const x=-27.711,z=-17.32,n=8;
+    const ring=(i,y,r)=>[x+Math.cos(i*Math.PI*2/n)*r,y,z+Math.sin(i*Math.PI*2/n)*r];
+    const band=(y1,y2,r1,r2,color,tex=0)=>{
+      for(let i=0;i<n;i++)quad(ring(i,y1,r1),ring(i,y2,r2),ring(i+1,y2,r2),ring(i+1,y1,r1),color,tex);
+    };
+    band(0,16.9,1.596,1.22,'#adc0c0',1);
+    band(16.9,18.72,1.22,2.63,'#354759',4);
+    band(18.72,19.41,2.63,2.63,'#da652d',4);
+    band(19.41,21.64,2.442,2.781,'#47677b',4);
+    band(20.96,21.113,2.697,2.728,'#b4dce4',5);
+    band(21.64,22.07,2.948,2.948,dark);
+    band(22.07,22.59,2.948,1.108,'#8e9ba0',4);
+    for(let i=0;i<n;i++){
+      beam(ring(i,19.39,2.447),ring(i,21.67,2.819),.105,.137,dark);
+      beam(ring(i,18.6,2.937),ring(i+1,18.6,2.937),.126,.434,'#63707b');
+    }
+    box(x,23.337,z,1.709,1.682,1.709,ivory,2);
+    box(x,26.24,z,.135,4.261,.135,steel);
+    box(x,28.511,z,.21,.338,.21,'#ff743e',5);
+    box(x,25.126,z,2.014,.109,.125,steel);
+    box(x,26.062,z,1.44,.096,.126,steel);
+  }
+  // The opposite quay has high, painted exhaust stacks. Their offset tops
+  // give the two long routes very different silhouettes.
+  for(let i=0;i<3;i++){
+    const x=26.994+i*1.787,z=22.618-i*4.44,top=[18.75,24.8,20.36][i];
+    box(x,top/2,z,1.235,top,1.237,'#9b9d96',1);
+    box(x,4.64,z,3.87,9.28,3.876,'#49616a',2);
+    for(let j=0;j<4;j++)box(x,top-.921-1.855*j,z,1.29,1.855,1.29,j%2?'#e7d8c4':'#c35535');
+    box(x,top-7.612,z,1.77,.273,1.77,steel);
+    box(x,top+.128,z,1.51,.262,1.51,dark);
+    box(x,top+.401,z,.146,.271,.146,'#ff763a',5);
   }
   // High harbour cranes, wharf stacks and accommodation towers.
   function shipToShore(x,z,s,scale) {
@@ -406,8 +568,8 @@ window.buildPort = function buildPort(geo) {
     for(const k of [-1,1]) {
       for(let i=0;i<3;i++){
         const col=[blue,'#a3492e',sea,'#627e83','#bc6536'][Math.floor(random()*5)];
-        box(s*(12.387+i*3.107),3.29,k*32.64,3.03,5.52,8.41,col,2);
-        if(i!==2 && s===k) box(s*(12.387+i*3.107),7.466,k*32.64,3.03,2.78,8.41,'#436f83',2);
+        box(s*(12.387+i*3.107),3.29,k*35.64,3.03,5.52,8.41,col,2);
+        if(i!==2 && s===k) box(s*(12.387+i*3.107),7.466,k*35.64,3.03,2.78,8.41,'#436f83',2);
       }
     }
     box(34*s,1.683,0,13,5.77,39,'#435862',4);

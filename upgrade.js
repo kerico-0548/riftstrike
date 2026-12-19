@@ -8,20 +8,42 @@
   const worth=o=>'<span class="up-cost">'+coin+' '+fmt(o.price)+'</span>';
   const ascending=(a,b)=>a.price-b.price;
   const inventory=()=>catalog.filter(o=>eligible(o)&&data.owned.includes(o.id)).sort(ascending);
-  const available=src=>catalog.filter(o=>o.price>src.price&&!data.owned.includes(o.id)).sort(ascending);
+  const available=src=>{
+    const owned=new Set(data.owned);
+    return catalog.filter(o=>o.price>src.price&&!owned.has(o.id)).sort(ascending);
+  };
+  // Cover distinct price ranges, even when the remaining market is small.
+  function recommend(src,list){
+    if(list.length<=4)return list;
+    const lo=threshold(src,list[list.length-1]),hi=threshold(src,list[0]);
+    const used=new Set();
+    return [.98,.66,.37,.09].map(scale=>{
+      const desired=lo+(hi-lo)*scale;
+      let choice,best=Infinity;
+      for(const o of list){
+        if(used.has(o.id))continue;
+        const distance=Math.abs(threshold(src,o)-desired);
+        if(distance<best){best=distance;choice=o}
+      }
+      used.add(choice.id);
+      return choice;
+    }).sort(ascending);
+  }
 
   window.showUpgrade=function(id) {
     const sources=inventory();
     let src=sources.find(o=>o.id===id)||sources[0];
-    let targets=src?available(src):[], dst=targets[0];
-    let spinning=false,finishTimer=0,summary='',closed=false;
+    let targets=src?available(src):[], picks=recommend(src,targets),dst=picks[0];
+    let spinning=false,finishTimer=0,summary='',closed=false,observer;
 
     function dismiss(){
       closed=true;
+      observer?.disconnect();
       clearTimeout(finishTimer);
       if(spinning)notice(summary);
     }
     function screen(heading,body){
+      observer?.disconnect();
       modal(heading,body,true,true,dismiss);
       $('panel').classList.add('up-panel');
     }
@@ -44,63 +66,82 @@
       if(spinning||closed)return;
       const list=isSource?sources:targets, chosen=isSource?src:dst;
       const filters=types.filter(t=>list.some(o=>o.type===t));
-      screen(isSource?'Твой скин':'Новый скин',`
+      screen((isSource?'Твой скин':'Цели с рынка')+' <small id="upCount"></small>',`
         <div class="up-filter">
           <button class="ghost" id="upBack">Назад</button>
+          <input id="upFind" type="search" placeholder="Поиск скина" autocomplete="off" aria-label="Поиск скина">
           <select id="upType" aria-label="Тип предмета">
             <option value="">Все типы</option>
             ${filters.map(t=>'<option value="'+t+'">'+nameOf(t)+'</option>').join('')}
           </select>
+          ${isSource?'':'<select id="upOdds" aria-label="Шанс улучшения"><option value="">Все шансы</option><option value="high">От 60%</option><option value="mid">30–59,9%</option><option value="low">До 30%</option></select>'}
           <select id="upOrder" aria-label="Сортировка по цене">
-            <option value="asc">Сначала дешевле</option>
-            <option value="desc">Сначала дороже</option>
+            <option value="asc">Дешевле</option>
+            <option value="desc">Дороже</option>
           </select>
         </div>
         <div id="upList" class="up-list"></div>`);
       const grid=$('upList');
+      const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
+      const odds={high:n=>n>=600,mid:n=>n>=300&&n<600,low:n=>n<300};
       function populate(){
-        const type=$('upType').value;
-        const rows=list.filter(o=>!type||o.type===type);
+        observer?.disconnect();
+        const type=$('upType').value,match=odds[$('upOdds')?.value],query=normalize($('upFind').value);
+        const rows=list.filter(o=>(!type||o.type===type)&&(!match||match(threshold(src,o)))&&
+          (!query||normalize(title(o)).includes(query)));
         if($('upOrder').value==='desc')rows.reverse();
-        grid.replaceChildren();
-        let start=0;
-        function more(){
-          const batch=rows.slice(start,start+20);start+=batch.length;
-          grid.insertAdjacentHTML('beforeend',batch.map(o=>`
+        $('upCount').textContent=rows.length===list.length?String(list.length):rows.length+' из '+list.length;
+        // All matches have a fixed-size button immediately. Defer only the detailed SVGs.
+        grid.innerHTML=rows.map(o=>`
             <button data-upgrade="${o.id}" class="up-item ${o===chosen?'picked':''}" style="${tone(o)}">
               <span>${nameOf(o.type)}</span>
-              <div class="sample">${thumb(o)}</div>
+              <div class="sample"></div>
               <strong>${o.name}</strong>
               <span class="up-meta">${worth(o)}${isSource?
                 (data.eq[o.type]===o.id?'<small>Надето</small>':''):
                 '<small>'+percent(threshold(src,o))+'</small>'}</span>
-            </button>`).join(''));
-        }
-        more();
-        while(start<rows.length && grid.scrollHeight<=grid.clientHeight)more();
+            </button>`).join('');
         grid.scrollTop=0;
-        grid.onscroll=()=>{
-          if(start<rows.length&&grid.scrollTop+grid.clientHeight>=grid.scrollHeight-200)more();
-        };
+        if(!rows.length){
+          grid.innerHTML='<div class="up-none">Нет совпадений <button class="ghost" id="upReset">Сбросить фильтры</button></div>';
+          $('upReset').onclick=()=>{
+            $('upFind').value=$('upType').value='';
+            if($('upOdds'))$('upOdds').value='';
+            populate();
+          };
+          return;
+        }
+        const render=el=>{el.querySelector('.sample').innerHTML=thumb(byID[el.dataset.upgrade])};
+        if(!window.IntersectionObserver){Array.from(grid.children).forEach(render);return}
+        observer=new IntersectionObserver(entries=>{
+          for(const {target:el,isIntersecting} of entries){
+            if(!el.isConnected)continue;
+            if(isIntersecting)render(el);
+            else el.querySelector('.sample').replaceChildren();
+          }
+        },{root:grid,rootMargin:'210px 0px'});
+        for(const el of grid.children)observer.observe(el);
       }
       grid.onclick=e=>{
         const el=e.target.closest('[data-upgrade]');if(!el)return;
         const item=list.find(o=>o.id===el.dataset.upgrade);if(!item)return;
         if(isSource){
-          src=item; targets=available(src);
-          if(!targets.includes(dst))dst=targets[0];
+          src=item; targets=available(src);picks=recommend(src,targets);
+          if(!targets.includes(dst))dst=picks[0];
         }else dst=item;
         display();
       };
       $('upBack').onclick=display;
       $('upType').onchange=$('upOrder').onchange=populate;
+      $('upFind').oninput=populate;
+      if($('upOdds'))$('upOdds').onchange=populate;
       populate();
     }
     function card(o,source){
       if(!o)return '<div class="up-unavailable">Нет более дорогих скинов. Выбери другой исходный скин.</div>';
       return `<button id="${source?'upSrc':'upDst'}" class="up-card" style="${tone(o)}"
         aria-label="Сменить ${source?'исходный':'желаемый'} скин, ${title(o)}">
-        <span class="up-label">${source?'Твой скин':'Новый скин'}${ico('swap')}</span>
+        <span class="up-label">${source?'Твой скин':'Цель с рынка'}${ico('swap')}</span>
         <div class="sample">${thumb(o)}</div>
         <strong>${title(o)}</strong>${worth(o)}</button>`;
     }
@@ -115,6 +156,11 @@
             <div id="upCenter"><small>Шанс</small><b>${dst?percent(chance):'—'}</b></div>
           </div>${card(dst,false)}
         </div>
+        ${dst?`<div class="up-picks" id="upPicks">
+          ${picks.map(o=>`<button data-quick="${o.id}" aria-pressed="${dst===o}" style="${tone(o)}" aria-label="${title(o)} · ${fmt(o.price)} · ${percent(threshold(src,o))}">
+            <div class="sample">${thumb(o)}</div><span>${o.name}</span>${worth(o)}<b>${percent(threshold(src,o))}</b>
+          </button>`).join('')}
+          <button id="upAll">Все цели <b>${targets.length}</b></button></div>`:''}
         <div class="up-footer">
           <div id="upStatus" role="status" aria-live="polite"></div>
           <div class="up-actions" id="upActions"></div>
@@ -126,7 +172,11 @@
         $('upOther').onclick=()=>selectItem(true);
         return;
       }
-      $('upDst').onclick=()=>selectItem(false);
+      $('upDst').onclick=$('upAll').onclick=()=>selectItem(false);
+      $('upPicks').querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{
+        if(spinning||closed)return;
+        dst=byID[btn.dataset.quick];display();
+      });
       $('upStatus').innerHTML='При успехе скины обменяются.<br><b>При неудаче ты потеряешь свой скин.</b>';
       $('upActions').innerHTML='<button id="upGo" class="primary">Улучшить</button>';
       $('upGo').onclick=()=>{
@@ -152,6 +202,7 @@
       save();refresh();
       if(tab!=='lobby')listShop(true);
       for(const node of [$('upSrc'),$('upDst')])node.disabled=true;
+      $('upPicks').querySelectorAll('button').forEach(btn=>btn.disabled=true);
       $('upStatus').textContent='Светлый сектор означает успех. Результат сохранится, даже если закрыть окно.';
       $('upActions').innerHTML='<button class="ghost" disabled>Апгрейд…</button>';
       const needle=$('panel').querySelector('.up-needle');

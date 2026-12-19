@@ -12,10 +12,12 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="lobby.webp" as="image">
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="buy.css?v=3">
-<link rel="stylesheet" href="cases.css?v=3">
-<link rel="stylesheet" href="upgrade.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="buy.css?v=4">
+<link rel="stylesheet" href="cases.css?v=4">
+<link rel="stylesheet" href="upgrade.css?v=4">
+<link rel="stylesheet" href="utility.css?v=4">
+<link rel="stylesheet" href="party.css?v=4">
 </head>
 <body>
 <div id="menu">
@@ -55,9 +57,9 @@
    </svg></h1>
   </div>
   <div class="modes">
-    <button class="mode mission" data-mode="2"><i data-i="case"></i><span>Закладка бомбы</span><small>5 × 5 <em></em> До 3 побед</small></button>
-    <button class="mode active" data-mode="0"><i data-i="cross"></i><span>Командный бой</span><small>5 × 5 <em></em> До 30 убийств</small></button>
-    <button class="mode" data-mode="1"><i data-i="rank"></i><span>Соревновательный</span><small>5 × 5 <em></em> До 3 побед</small></button>
+    <button class="mode mission" data-mode="2"><i data-i="case"></i><span>Закладка бомбы</span><small>5 × 5 <em></em> До 8 побед</small></button>
+    <button class="mode active" data-mode="0"><i data-i="cross"></i><span>Командный бой</span><small>5 × 5 <em></em> До 8 побед</small></button>
+    <button class="mode" data-mode="1"><i data-i="rank"></i><span>Соревновательный</span><small>5 × 5 <em></em> До 8 побед</small></button>
   </div>
   <div class="choice">
     <button id="map"><i data-i="pin"></i><span id="mapname"></span><i data-i="swap"></i></button>
@@ -66,6 +68,7 @@
   <button class="primary" id="play"><i data-i="play"></i>Играть</button>
  </div>
  <div class="extras">
+   <button id="social"><i data-i="social"></i>С друзьями</button>
    <button class="caseLink" data-cases><i data-i="chest"></i>Кейсы</button>
    <button class="upgradeLink" data-upgrade-open><i data-i="up"></i>Апгрейд</button>
  </div>
@@ -82,6 +85,7 @@
 <main id="battle" hidden>
  <canvas id="world"></canvas><canvas id="hud"></canvas>
  <div id="aimArea"></div>
+ <div id="netWait" hidden>Ждём второго игрока…</div>
  <button id="pause" aria-label="Пауза"><i data-i="pause"></i></button>
  <div id="hands">
   <div id="leftPad"><div id="stick"><div></div></div></div>
@@ -98,9 +102,10 @@
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
 <div id="toast" hidden></div>
 <div id="rotate"><img src="mark.svg" alt=""><i data-i="rotate"></i><b>Поверни телефон</b><span>Игра работает горизонтально</span><button class="primary" id="turn">На весь экран</button></div>
-<script src="audio.js?v=3"></script><script src="arsenal.js?v=3"></script>
-<script src="port.js?v=3"></script><script src="canyon.js?v=3"></script><script src="soldier.js?v=3"></script>
-<script src="renderer.js?v=3"></script><script src="cpu.js?v=3"></script><script src="objective.js?v=3"></script><script src="sim.js?v=3"></script>
-<script src="menu.js?v=3"></script><script src="radio.js?v=3"></script><script src="buy.js?v=3"></script>
-<script src="cases.js?v=3"></script><script src="upgrade.js?v=3"></script><script src="game.js?v=3"></script>
+<script src="audio.js?v=4"></script><script src="arsenal.js?v=4"></script>
+<script src="port.js?v=4"></script><script src="canyon.js?v=4"></script><script src="newyork.js?v=4"></script><script src="grenades.js?v=4"></script><script src="soldier.js?v=4"></script>
+<script src="renderer.js?v=4"></script><script src="cpu.js?v=4"></script><script src="objective.js?v=4"></script><script src="sim.js?v=4"></script>
+<script src="menu.js?v=4"></script><script src="radio.js?v=4"></script><script src="buy.js?v=4"></script>
+<script src="cases.js?v=4"></script><script src="upgrade.js?v=4"></script><script src="direct.js?v=4"></script><script src="party.js?v=4"></script>
+<script src="utility.js?v=4"></script><script src="duo.js?v=4"></script><script src="game.js?v=4"></script>
 </body></html>

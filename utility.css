@@ -1,0 +1,60 @@
+/* The shop uses a fixed third row for equipment, leaving the two gun rows flexible. */
+.buyPanel .buyGrid{grid-template-rows:repeat(2,minmax(0,1fr))}
+.buyPanel .buyGrid button{grid-template-rows:auto minmax(0,1fr) auto}
+.buyPanel .buyGrid button .sample{min-height:0;overflow:hidden}
+.buyUtility{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:min(1.6vh,14px);margin-top:min(1.6vh,14px);flex:none}
+.buyUtility button{
+  min-width:0;height:clamp(35px,7.8vh,60px);padding:0 min(1.2vw,1.2em);gap:.62em;
+  justify-content:flex-start;background:linear-gradient(115deg,#273748,#151e28);
+  border:1px solid #9ebac54d;border-radius:3px;
+}
+.buyUtility button svg{height:63%;width:1.75em;flex:none}
+.buyUtility button b{margin-left:auto;color:#9cecc9;font-size:.95em}
+.buyUtility button:disabled b{color:#ffac98}
+.buyUtility button.selected{border-color:var(--hot);background:linear-gradient(115deg,#483023,#211e1c);box-shadow:inset 0 0 0 1px var(--hot)}
+.buyUtility button.selected b{color:#ffb375}
+.buyUtility button.selected:disabled{opacity:.9;border-color:#95b9c488;box-shadow:none;background:#1a2934}
+.buyUtility button.selected:disabled b{color:#aac9d8}
+@media(max-height:400px){
+  .buyPanel .buyTitle{margin-bottom:1vh}
+  .buyPanel .buyFoot{padding-top:1.45vh}
+  .buyPanel .buyGrid button{padding:1vh 1vw;gap:.1em}
+  .buyUtility button{height:36px}
+}
+@media(max-width:620px){
+  .buyUtility button{font-size:10px;padding:0 .55em;gap:.38em}
+  .buyUtility button b{font-size:.9em}
+  .buyUtility button svg{width:1.48em}
+}
+@media(max-width:525px){
+  .buyUtility button{display:grid;justify-content:start;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;gap:0 .48em;text-align:left}
+  .buyUtility button svg{grid-row:1/3;width:1.74em}
+  .buyUtility button b{margin-left:0;align-self:start}
+  .buyUtility button span{align-self:end}
+}
+
+/* A dedicated thumb column above the ammunition counter keeps the centre free. */
+#utilityDock{
+  position:absolute;right:var(--edge);bottom:max(10.5%,env(safe-area-inset-bottom));
+  display:grid;gap:calc(.12 * var(--pad));pointer-events:none;
+  --size:clamp(39px,var(--pad),55px);
+  grid-template-rows:repeat(3,var(--size));
+}
+#utilityDock [data-throw="frag"]{grid-row:1}
+#utilityDock [data-throw="flash"]{grid-row:2}
+#utilityDock [data-throw="smoke"]{grid-row:3}
+#utilityDock button{
+  height:var(--size);width:calc(1.4 * var(--size));border-radius:5px;
+  display:flex;gap:.28em;justify-content:flex-start;padding:0 .4em;
+  background:#0b1525c9;border:1px solid #ffffff73;
+  font-size:clamp(11px,calc(.27 * var(--pad)),16px);
+  pointer-events:auto;
+}
+#utilityDock button[aria-disabled=true]{opacity:.56}
+#utilityDock svg{height:66%;width:calc(.52 * var(--size));filter:drop-shadow(0 1px 2px #0006)}
+#utilityDock kbd{font:inherit;color:#fff}
+#utilityDock small{position:absolute;right:.28em;bottom:.13em;font-size:.84em}
+.utilityTouch #utilityDock kbd{display:none}
+.utilityTouch #utilityDock button{width:var(--size);justify-content:center;padding:0 .24em 0 0;border-radius:22%}
+#battle.utilityTouch #hands #shoot{right:calc(var(--edge) + var(--pad)*1.12)}
+#battle.utilityTouch #zoom{right:calc(var(--edge) + var(--pad)*1.17)}

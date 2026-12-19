@@ -93,28 +93,59 @@
     if(duplicate)data.coins+=refund;
     else data.owned.push(prize.id);
     update();
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){result(c,prize,duplicate,refund);return}
-    modal('Кейс «'+c.name+'»',`<div class="cr-stage" id="cr-stage" style="${style(c)}">${renderCase(c)}</div>`,true,false);
+    // Lock the winning cell before the first frame. The tape stays in place after the draw.
+    const start=3,stop=24, pool=prizes(c);
+    const reel=Array.from({length:stop+4},(_,j)=>j===stop?prize:draw(c));
+    const markup=reel.map((item,k)=>`<div class="cr-cell" data-prize="${item.id}">
+      <div class="cr-face" style="${tone(item)}">
+      <span>${nameOf(item.type)}</span><div class="sample">${thumb(item)}</div>
+      <strong>${item.name}</strong><small>${c.odds[pool.indexOf(item)]}%</small>
+      </div></div>`).join('');
+    modal(title('Кейс «'+c.name+'»'),`
+      <div class="cr-stage" id="cr-stage" style="${style(c)}">
+        <div class="cr-tape" id="cr-tape" style="transform:translate3d(-${100*start+50}%,0,0)">${markup}</div>
+        <div class="cr-pointer" aria-hidden="true"></div>
+      </div>
+      <div class="cr-summary" id="cr-summary" role="status">Открываем кейс…</div>
+      <div class="row cr-actions" id="cr-actions"><button class="ghost" id="cr-skip">Пропустить</button></div>`,
+      true,true,()=>{if(!done)notice(nameOf(prize.type)+' · '+prize.name+(duplicate?' · +'+fmt(refund):' · В инвентаре'))});
     $('panel').classList.add('cr-panel');
-    const stage=$('cr-stage');
-    setTimeout(()=>{if(stage.isConnected)result(c,prize,duplicate,refund)},790);
+    const stage=$('cr-stage'),tape=$('cr-tape');
+    let done=false,started,last=start;
+    // Every cell is exactly one tape width. Relative positioning tracks rotation / viewport resize.
+    function move(index){tape.style.transform='translate3d('+(-100*(index+.5))+'%,0,0)'}
+    function finish(){
+      if(done||!stage.isConnected)return;
+      done=true;
+      move(stop);
+      stage.classList.add('cr-stopped');
+      tape.children[stop].classList.add('cr-winner');
+      result(c,reel[stop],duplicate,refund);
+    }
+    function step(now){
+      if(done||!stage.isConnected)return;
+      if(started===undefined)started=now;
+      const t=Math.min(1,(now-started)/3120);
+      const index=start+(stop-start)*(1-Math.pow(1-t,2.65));
+      move(index);
+      if(Math.round(index)!==last){Sfx.play('tick');last=Math.round(index)}
+      if(t<1)requestAnimationFrame(step);
+      else finish();
+    }
+    $('cr-skip').onclick=finish;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();
+    else requestAnimationFrame(step);
   }
   function result(c,o,duplicate,refund){
     const active=()=>data.eq[o.type]===o.id;
     const upgrade=o.price>0&&o.id!=='rifle1'&&typeof window.showUpgrade==='function';
-    modal(title(duplicate?'Повтор':'В инвентаре'),`
-      <div class="cr-win" style="${tone(o)}">
-        <div class="sample">${thumb(o)}</div>
-        <div><small>${rarities[o.rarity]}</small><h3>${nameOf(o.type)} · ${o.name}</h3>
-        ${duplicate?'Начислено +'+money(refund):'Цена на рынке '+money(o.price)}</div>
-      </div>
-      <div class="row cr-actions">
+    $('cr-summary').innerHTML=`<strong style="color:${colors[o.rarity]}">${nameOf(o.type)} · ${o.name}</strong>
+      <span>${duplicate?'Повтор · +'+money(refund):'В инвентаре · '+money(o.price)}</span>`;
+    $('cr-actions').innerHTML=`
         <button class="ghost" id="cr-back">К кейсу</button>
         <button class="ghost" id="cr-wear" ${active()?'disabled':''}>${active()?'Надето':'Надеть'}</button>
         ${upgrade?'<button class="ghost" id="cr-up">Апгрейд</button>':''}
-        ${openButton(c,true)}
-      </div>`,true);
-    $('panel').classList.add('cr-panel');
+        ${openButton(c,true)}`;
     Sfx.play('buy');
     $('cr-back').onclick=()=>preview(c);
     $('cr-open').onclick=()=>open(c);

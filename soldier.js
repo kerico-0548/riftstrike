@@ -1,8 +1,8 @@
 // Models face -Z. World placement and heading belong to the simulation.
 (() => {
   const palettes = [
-    ['#112037', '#243955', '#354e6b', '#106896', '#16c9f8', '#95faff'],
-    ['#1b1b22', '#35323a', '#52484a', '#aa2a19', '#ff461a', '#ffbc55']
+    ['#14263b', '#2c4760', '#50728a', '#0a7bad', '#16d3fb', '#95faff'],
+    ['#211e25', '#463941', '#73564c', '#ba321f', '#ff5221', '#ffbc55']
   ];
 
   window.soldier = (geo, team, stride = 0, fire = false, variant = 0) => {
@@ -11,6 +11,18 @@
     const b = (x,y,z,w,h,d,c,ry=0,rx=0,rz=0,t=0) =>
       geo.box(x,y,z,w,h,d,c,ry,rx,rz,t);
     const led = (x,y,z,w,h,d,c) => b(x,y,z,w,h,d,c,0,0,0,5);
+    // Tapered eight-sided shells catch light from several directions without
+    // the cost of a rigged, high-poly mesh. The lower surface is concealed.
+    const shell=(x,y,z,w,h,d,col,narrow,cap=col)=>{
+      const points=[[-.62,-1],[.62,-1],[1,-.58],[1,.58],[.62,1],[-.62,1],[-1,.58],[-1,-.58]];
+      const layer=(v,s)=>points.map(([u,t])=>[x+u*w*.5*s,y+v*h,z+t*d*.5*s]);
+      const low=layer(-.5,1),high=layer(.5,narrow);
+      for(let j=0;j<8;j++){
+        const k=(j+1)%8;
+        geo.quad(low[j],high[j],high[k],low[k],col);
+      }
+      for(let j=1;j<=5;j+=2)geo.quad(high[0],high[j],high[j+1],high[j+2],cap);
+    };
     // A segment uses its local depth axis, with a little overlap at joints.
     const bone = (x,y,z,X,Y,Z,w,h,c) => {
       const dx=X-x, dy=Y-y, dz=Z-z;
@@ -25,6 +37,18 @@
     };
     const step = Math.max(-1,Math.min(1,stride));
     const accent = variant === 2 ? light : paint;
+    // A compact casting silhouette. Material 7 projects these strokes onto
+    // the ground after actor rotation, so shadows follow the world sun.
+    const cast=(a,b,w,d)=>{
+      const point=(p,s)=>[p[0]+s*w,p[1],p[2]+s*d];
+      geo.quad(point(a,-1),point(a,1),point(b,1),point(b,-1),black,7);
+    };
+    cast([0,.81,.02],[0,1.42,0],.22,.13);
+    cast([0,.81,.02],[0,1.42,0],.22,-.13);
+    cast([.026,1.35,-.08],[.026,1.8,-.08],.14,.095);
+    cast([.026,1.35,-.08],[.026,1.8,-.08],.14,-.095);
+    cast([.132,1.386,-.21],[.132,1.386,-1.02],.042,0);
+    cast([-.216,1.36,-.03],[.1,1.303,-.65],.073,.048);
     shadow(.035,.024,.353,.229+Math.abs(step)*.156,.023,'#62646a');
     for(let i=-1;i<=1;i+=2) {
       const s=i*step, lift=.057*Math.max(0,s)*(1-s)*4;
@@ -34,6 +58,10 @@
       const span=Math.hypot(dy,dz);
       const bend=Math.sqrt(Math.max(.0005,.417**2-(span*.5)**2));
       const ky=(.876+footY)*.5-dz*bend/span, kz=(footZ+.025)*.5-dy*bend/span;
+      for(const depth of [-.072,.072]){
+        cast([hipX,.88,.025],[kneeX,ky,kz],.098,depth);
+        cast([kneeX,ky,kz],[footX,.07,footZ],.08,depth);
+      }
       shadow(footX,footZ-.04,.121,.192,.026,'#404650');
       bone(hipX,.876,.025,kneeX,ky,kz,.178,.19,cloth);
       bone(kneeX,ky,kz,footX,footY,footZ,.142,.156,dark);
@@ -50,7 +78,7 @@
     b(0,.881,.018,.382,.19,.236,dark);
     b(0,.974,.009,.43,.089,.269,black);
     b(0,.974,-.132,.109,.066,.025,steel);
-    b(0,1.203,0,.409,.433,.273,cloth,0,-.075);
+    shell(0,1.203,0,.368,.433,.261,cloth,1.18,edge);
     b(0,1.238,-.132,.371,.305,.093,panel,0,-.075);
     b(0,1.309,-.182,.272,.098,.029,paint);
     b(0,1.201,.147,.327,.357,.141,dark);
@@ -66,11 +94,16 @@
     b(.179*radioSide,1.274,.154,.094,.185,.092,black);
     b(.197*radioSide,1.459,.161,.013,.222,.013,steel);
     b(.195*radioSide,1.357,.211,.045,.023,.02,paint);
-    b(0,1.444,-.031,.312,.093,.256,variant===2?paint:dark,0,-.087);
+    shell(0,1.444,-.031,.333,.113,.282,variant===2?paint:dark,.76,cloth);
+    if(variant===2 || variant===4){
+      // Folded scarf trailing over one shoulder.
+      geo.quad([-.148,1.46,.06],[.01,1.49,.12],[-.29,1.21,.245],[-.26,1.32,.224],paint);
+      geo.quad([-.26,1.32,.224],[-.29,1.21,.245],[-.33,1.27,.241],[-.29,1.32,.211],panel);
+    }
 
     // Balaclava, tinted wraparound visor, helmet, ear defenders.
-    b(.027,1.59,-.085,.211,.237,.202,dark,0,-.066,-.075);
-    b(.027,1.547,-.179,.157,.111,.065,black,0,.171);
+    shell(.027,1.59,-.085,.188,.237,.199,dark,1.17);
+    shell(.027,1.547,-.179,.131,.111,.069,black,1.24);
     b(.027,1.635,-.183,.234,.088,.071,black);
     led(.027,1.634,-.218,.203,.055,.013,paint);
     led(.01,1.65,-.226,.143,.014,.006,light);
@@ -81,8 +114,8 @@
       b(.027+i*.044,1.555,-.215,.055,.016,.011,edge,0,0,i*.41);
       b(.027+i*.042,1.53,-.213,.049,.012,.011,joint,0,0,i*.41);
     }
-    b(.027,1.718,-.082,.27,.12,.274,variant===3?panel:edge,0,-.055);
-    b(.027,1.786,-.077,.203,.064,.209,dark);
+    shell(.027,1.718,-.082,.28,.12,.29,variant===3?panel:edge,.84,dark);
+    shell(.027,1.791,-.077,.228,.057,.237,dark,.72,edge);
     b(.027,1.688,-.209,.271,.034,.072,paint);
     b(.027,1.713,.056,.208,.052,.016,paint);
     for(let i=-1;i<=1;i+=2) {
@@ -103,7 +136,7 @@
     bone(-.207,1.366,-.018,-.226,1.166,-.334,.15,.166,cloth);
     bone(-.226,1.166,-.334,.073,1.293,-.644,.12,.139,dark);
     for(let i=-1;i<=1;i+=2) {
-      b(i*.251,1.356,i===1?-.023:-.072,.166,.167,.208,paint,0,0,.156*i);
+      shell(i*.251,1.356,i===1?-.023:-.072,.178,.167,.219,paint,.80,accent);
       b(i*.331,1.363,i===1?-.027:-.072,.03,.063,.133,variant===4?light:panel,0,0,.16*i);
       b(i*.251,1.357,i===1?-.023:-.072,.109,.047,.212,panel,0,0,.156*i);
     }
@@ -126,6 +159,7 @@
     b(x,y,-.885,.036,.036,.168,black);
     b(x,y,-.981,.059,.059,.078,joint);
     b(x,y,-.766,.1,.108,.023,paint);
+    for(let i=0;i<3;i++)b(x,y,-.689-i*.022,.099,.042,.011,black);
     if(fire) {
       const fleck=(X,Y,Z)=>[x+X,y+Y,-1.02-Z];
       for(let i=0;i<3;i++) {

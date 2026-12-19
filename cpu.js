@@ -8,16 +8,17 @@
     const x=src[i+3],y=src[i+4],z=src[i+5],t=src[i+6];
     if(t===5)return rgba(src[i]*255,src[i+1]*255,src[i+2]*255);
     const d=max(0,(y-.6*(x*cr-z*sr)-.4*(x*sr+z*cr))*.811107);
-    return rgba(src[i]*255*(.655+.56*d+.055*y),src[i+1]*255*(.721+.455*d+.055*y),
-      src[i+2]*255*(.826+.306*d+.055*y), t);
+    return rgba(src[i]*255*(.665+.61*d+.052*y),src[i+1]*255*(.739+.47*d+.052*y),
+      src[i+2]*255*(.848+.30*d+.052*y), t);
   }
   function compile(mesh,dynamic=false) {
-    const src=mesh.buf, n=src.length/60, pos=[], ids=new Map();
+    const src=mesh.buf, n=src.length/60, pos=[], ids=new Map(),projected=[];
     const faces=new Uint32Array(5*n), materials=dynamic?new Float32Array(7*n):null;
     function point(i) {
-      const key=src[i]+','+src[i+1]+','+src[i+2];
+      const shade=src[i+9]===7;
+      const key=(shade?'s':'')+src[i]+','+src[i+1]+','+src[i+2];
       let j=ids.get(key);
-      if(j===undefined){j=pos.length/3; ids.set(key,j);pos.push(src[i],src[i+1],src[i+2]);}
+      if(j===undefined){j=pos.length/3; ids.set(key,j);pos.push(src[i],src[i+1],src[i+2]);projected.push(+shade);}
       return j;
     }
     // Mesh.quad stores the triangle pair ABC and ACD consecutively.
@@ -27,11 +28,13 @@
       else faces[k+4]=shade(src,i+3,1,0);
     }
     mesh.buf=null;
-    return {p:new Float32Array(pos),faces,materials};
+    return {p:new Float32Array(pos),faces,materials,projected:new Uint8Array(projected)};
   }
-  window.cpuArena=(canvas,map,mesh,Mesh,name='port',atlas=new Uint8Array(262144))=>{
+  window.cpuArena=(canvas,map,mesh,Mesh,name,atlas,sunlight,climate)=>{
     const ctx=canvas.getContext('2d',{alpha:false}), actorsCache=new Map();
-    const [fogR,fogG,fogB]=name==='port'?[219,228,241]:[247,225,199];
+    const [fogR,fogG,fogB]=climate.mist.map(v=>255*v);
+    const [skyR,skyG,skyB]=climate.sky.map(v=>255*v);
+    const shadowColor=rgba(...climate.shade.map(v=>255*v));
     const noise=new Float32Array(65536),ribs=new Float32Array(256);
     for(let i=0;i<noise.length;i++)noise[i]=atlas[i*4]/255-.5;
     for(let i=0;i<256;i++)ribs[i]=.10*sin(i*Math.PI/128)-.12*smooth((sin(i*Math.PI/128+1.9)-.7)/.24);
@@ -86,13 +89,18 @@
       else {triangle(u,b,c,col);triangle(u,c,v,col);}
     }
     function draw(model,x=0,y=0,z=0,rot=0){
-      const {p,faces,materials}=model;
+      const {p,faces,materials,projected}=model;
       if(p.length/3+2>size){size=p.length/3+4;allocate();}
       const cr=cos(rot),sr=sin(rot),u=ca*cr+sa*sr,v=sa*cr-ca*sr;
       const ox=(x-eye.x)*ca+(z-eye.z)*sa,oy=y-eye.y,oz=(x-eye.x)*sa-(z-eye.z)*ca;
       for(let i=0,k=0;i<p.length;i+=3,k++) {
-        const X=p[i],Y=p[i+1]+oy,Z=p[i+2],f=X*v-Z*u+oz;
-        const a=tx[k]=X*u+Z*v+ox,b=ty[k]=Y*cp-f*sp,d=tz[k]=f*cp+Y*sp;
+        const X=p[i],Z=p[i+2];
+        let Y=p[i+1]+oy,f=X*v-Z*u+oz,side=X*u+Z*v+ox;
+        if(projected[k]){
+          const height=p[i+1]+y;
+          side+=height*(ca*.6+sa*.4);f+=height*(sa*.6-ca*.4);Y=.021-eye.y;
+        }
+        const a=tx[k]=side,b=ty[k]=Y*cp-f*sp,d=tz[k]=f*cp+Y*sp;
         if(d<near){mask[k]=16;continue;}
         const q=inv[k]=1/d;
         const l=px[k]=cx+a*scale*q,t=py[k]=cy-b*scale*q;
@@ -101,7 +109,7 @@
       for(let i=0,j=0;i<faces.length;i+=5,j+=7) {
         const a=faces[i],b=faces[i+1],c=faces[i+2],d=faces[i+3];
         if(mask[a]&mask[b]&mask[c]&mask[d])continue;
-        const col=materials?shade(materials,j,cr,sr):faces[i+4];
+        const col=materials?(materials[j+6]===7?shadowColor:shade(materials,j,cr,sr)):faces[i+4];
         if((mask[a]|mask[b]|mask[c]|mask[d])&16){
           clipped(a,b,c,col);clipped(a,c,d,col);
         }else{
@@ -115,6 +123,11 @@
       const l=(x&255)*4+ch,r=((x+1)&255)*4+ch,t=(y&255)*1024,d=((y+1)&255)*1024;
       return ((atlas[t+l]*(1-a)+atlas[t+r]*a)*(1-b)+(atlas[d+l]*(1-a)+atlas[d+r]*a)*b)/255;
     }
+    function blocker(u,v){
+      const x=u|0,y=v|0,a=u-x,b=v-y,k=x+y*512;
+      return ((sunlight[k]*(1-a)+sunlight[k+1]*a)*(1-b)+
+              (sunlight[k+512]*(1-a)+sunlight[k+513]*a)*b)/6;
+    }
     function finish(){
       const zx=ca/scale,zz=sa/scale;
       for(let y=0,index=0;y<h;y++) {
@@ -125,41 +138,55 @@
           if(q===0){
             const u=fx+x*zx,v=fz+x*zz,l=1/Math.sqrt(u*u+v*v+fy*fy);
             const h=fy*l,k=47.36*l/max(.11,h+.14);
-            const cloud=.79*smooth((sample(u*k-.5,v*k-.5,2)-.495)*4)*smooth(h/.31);
+            const cloud=.84*smooth((sample(u*k-.5,v*k-.5,2)-.487)*4.5)*smooth(h/.27);
             const haze=smooth(h/.77);
             const s=max(0,(-.64*u+.72*fy-.54*v)*l*.90566),s2=s*s,s4=s2*s2,s8=s4*s4;
             const sun=86*s8*s+132*smooth((s-.988)/.012)+255*smooth((s-.9992)/.0004);
-            colors[index]=rgba((fogR+(23-fogR)*haze)*(1-cloud)+255*cloud+sun,
-              (fogG+(108-fogG)*haze)*(1-cloud)+251*cloud+.78*sun,
-              (fogB+(192-fogB)*haze)*(1-cloud)+241*cloud+.53*sun);
+            colors[index]=rgba((fogR+(skyR-fogR)*haze)*(1-cloud)+255*cloud+sun,
+              (fogG+(skyG-fogG)*haze)*(1-cloud)+251*cloud+.78*sun,
+              (fogB+(skyB-fogB)*haze)*(1-cloud)+241*cloud+.53*sun);
             continue;
           }
           const col=colors[index], t=col>>>24;
           if(t===255 && q>=1/3)continue;
-          const d=1/q, mist=.83*smooth((d-3)/98);
-          let light=1,shadow=0;
+          const d=1/q, mist=.82*smooth((d-3)/(climate.range-3));
+          let light=1,shadow=0,r=col&255,g=(col>>8)&255,b=(col>>16)&255;
           if(t!==255){
             // Reconstruct world coordinates for the surface selected by depth.
             const X=eye.x+(fx+x*zx)*d,Z=eye.z+(fz+x*zz)*d,Y=eye.y+fy*d;
-            if(Y<1.65 && Math.abs(X)<39 && Math.abs(Z)<39)
-              shadow=sample(X*3.2+127.5,Z*3.2+127.5,1)*(1-smooth((Y-.02)/1.63));
-            if(t>0 && d<40){
+            const sx=X+Y*.6,sz=Z+Y*.4;
+            if(Math.abs(sx)<47.8&&Math.abs(sz)<47.8)
+              shadow=smooth((blocker(sx*512/96+255.5,sz*512/96+255.5)-Y-.28)/.57);
+            if(Y<1.65 && Math.abs(X)<47 && Math.abs(Z)<47)
+              shadow=min(1.38,shadow+2*sample(X*256/96+127.5,Z*256/96+127.5,1)*(1-smooth((Y-.02)/1.63)));
+            if(t===6){
+              const a=(X+Z)/1.4,j=Y/2.7,l=Math.floor(a),row=Math.floor(j),u=a-l,v=j-row;
+              if(min(u,1-u)<.024||min(v,1-v)<.022)light=.44;
+              else{
+                const refl=(Y-eye.y)/d,fr=smooth((refl+.4)/1.25),w=.37+.16*refl;
+                light=.93+noise[(l&255)+((row&255)<<8)]*.38+v*.13;
+                r=r*(1-w)+(fogR+(skyR-fogR)*fr)*w;
+                g=g*(1-w)+(fogG+(skyG-fogG)*fr)*w;
+                b=b*(1-w)+(fogB+(skyB-fogB)*fr)*w;
+              }
+            }else if(t>0 && d<40){
               const floor=Math.abs(Y)<.06,u=floor?X:X+Z,v=floor?Z:Y;
               const fade=min(1,1.18-d*.029);
               const n=noise[((u*65)&255)+(((v*65)&255)<<8)]*fade;
               const m=noise[((u*9)&255)+(((v*9)&255)<<8)];
-              if(t===2)light+=ribs[(u*855.62)&255]*fade+n*.043+m*.11;
-              else if(t===3)light+=n*.147+m*.09;
+              const wear=atlas[(((u*11)&255)+(((v*11)&255)<<8))*4+2]/255-.5;
+              if(t===2)light+=ribs[(u*855.62)&255]*fade+n*.043+m*.11+wear*.11;
+              else if(t===3)light+=n*.147+m*.09+wear*.24;
               else {
                 const s=t===1?3:1.5;
                 const seam=Math.abs(u-Math.round(u/s)*s)<.013||Math.abs(v-Math.round(v/s)*s)<.013;
-                light+=n*(t===1 ? .088 : .061)+m*.074-(seam ? .087*fade : 0);
+                light+=n*(t===1 ? .088 : .061)+m*.074+wear*.18-(seam ? .12*fade : 0);
               }
             }
           }
           light*=1-mist;
-          colors[index]=rgba((col&255)*light*(1-shadow)+fogR*mist,((col>>8)&255)*light*(1-.915*shadow)+fogG*mist,
-            ((col>>16)&255)*light*(1-.77*shadow)+fogB*mist);
+          colors[index]=rgba(r*light*(1-.345*shadow)+fogR*mist,g*light*(1-.287*shadow)+fogG*mist,
+            b*light*(1-.201*shadow)+fogB*mist);
         }
       }
       ctx.putImageData(img,0,0);
@@ -175,7 +202,7 @@
       eye=camera;cp=cos(eye.pitch);sp=sin(eye.pitch);ca=cos(eye.yaw);sa=sin(eye.yaw);
       scale=h*.5/Math.tan(eye.fov*.5);
       depth.fill(0);draw(level);
-      objects(camera,actors,bomb);
+      objects(camera,actors,bomb,w/h);
       finish();
     }
     function dispose(){

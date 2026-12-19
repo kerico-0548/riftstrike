@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const art={
+ social:'M15 21v-2a6 6 0 0 0-6-6H8a6 6 0 0 0-6 6v2zM12.5 6.8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 4a3.4 3.4 0 0 1 0 6.7M18 14a5 5 0 0 1 4 5v1h-3',
  chest:'M2 10V7l2-3h16l2 3v3H2z M2 10v9l2 1h16l2-1v-9M7 4v6M17 4v6M10 10v4h4v-4M7 15v5M17 15v5',
  up:'M4 13l8-7 8 7m-16 6 8-7 8 7M4 5l1-1 1 1M18 5l1-1 1 1',
  case:'M4 7h16l2 2v10l-2 2H4l-2-2V9zm4 0V3h8v4M6 11v6m12-6v6m-9-3h1l1-2 2 5 1-3h1',
@@ -29,7 +30,7 @@ function icon(k){
 const ico=k=>'<i>'+icon(k)+'</i>',coin='<i class="coin"></i>';
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 $('sparks').innerHTML=Array.from({length:27},(_,k)=>`<b style="left:${Math.random()*100}%;top:${50+Math.random()*53}%;animation-duration:${2+Math.random()*4}s;animation-delay:-${Math.random()*6}s"></b>`).join('');
-const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон'};
+const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон',newyork:'Нью-Йорк'};
 const factions=['Спецназ','Террористы'];
 const types=Object.keys(Weapons),labels=['Винтовки','Пистолеты-пулемёты','Снайперские','Пистолеты','Ножи','Перчатки','Дробовики','Пулемёты','Марксманские винтовки','Тяжёлые пистолеты'];
 const primaries=types.filter(k=>Weapons[k].slot==='primary');
@@ -46,7 +47,13 @@ const patterns=[
 'Карбон 151c23 464f63 19deba','Иней 1b4162 71edfd c5c9ff','Ретро 6a384f f3aa46 7fd4c7','Спектр 200f34 5c44f9 29fcff',
 'Аметист 301842 a665c7 e5edff','Нефрит 083b32 31cf89 ffd88b','Комета 363141 ff6248 55c0e0','Маяк f18d23 285068 eceeed',
 'Химера 231f25 c3f336 8d59f4','Молния 181913 fdf032 e8ebf3','Магма 350f17 fe4f08 f8901b','Сириус 18416a 86a1cd fff2b0',
-'Пепел 3a444b 99abb1 e1d7bc'];
+'Пепел 3a444b 99abb1 e1d7bc',
+'Манхэттен 101b35 ffbb00 fef9bc','Бруклин 8e3129 28dfd8 fbc96b','Свобода 175859 75d7b3 f8da68','Стрит_арт 1a1350 ec19b3 41fffc',
+'Кобальт 151e6d 65afff efd4ff','Мёд 3a1d0b e79223 fccb57','Вишня 351529 c8143f ff9997','Риф 04294a 08d6a9 f2695c',
+'Карнавал 6e324a f3ef43 7affda','Барс 94948f 121b22 fdfcda','Криптон 1f371c 54f364 dbfad1','Рассвет e64a28 f9ab55 fdd9ff',
+'Голограмма 513fb2 57ffd9 eba6fa','Айсберг 063355 a7edf5 fdfdff','Искра 1c1723 ff8c12 ff363c','Лазурь 1c4097 29a1ff f5ff66',
+'Керамика f7f5ed 214693 c49b65','Пион 621b43 ed789a f9e9e7','Скорпион 20130b 986c27 effe54','Каскад 023d43 15a6af a4fdf4',
+'Вольт 142347 ffd91c dcf4ff','Каньон 762c15 e8803b ffce98','Бархат 451964 9c45bd fde0aa','Северное_сияние 070838 20f6a0 da6bff'];
 const catalog=[],byID={};
 patterns.forEach((s,j)=>{
  let [name,base,accent,trim]=s.split(' ');
@@ -61,6 +68,8 @@ const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
 let data={nick:'Игрок',coins:2500,dev:false,owned:[...types.map(t=>t+'0'),'rifle1'],eq:{...defaultEquip},primary:'rifle',team:0,mode:0,map:'port',
  sens:1,volume:.55,music:.45,voice:.85,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
 try{Object.assign(data,JSON.parse(localStorage.getItem('rift:1')||'{}'))}catch{}
+data.allyLevel??=data.level;data.enemyLevel??=data.level;
+$('social').onclick=()=>Party.open();
 // Migrate the original six equipment slots without resetting the player's collection.
 data.owned=Array.from(new Set([...data.owned.filter(id=>byID[id]),...types.map(t=>t+'0'),'rifle1']));
 data.eq={...defaultEquip,...data.eq};
@@ -113,7 +122,7 @@ function changeTab(next){
 document.querySelectorAll('[data-tab]').forEach(k=>k.onclick=()=>changeTab(k.dataset.tab));
 document.querySelectorAll('.mode').forEach(k=>k.onclick=()=>{data.mode=+k.dataset.mode;save();refresh()});
 $('map').onclick=()=>{
- modal('Карта',`<div class="twocol">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${i?'Радиообсерватория':'Грузовой терминал'}</span></button>`).join('')}</div>`,true);
+ modal('Карта',`<div class="twocol mapOptions">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${['Грузовой терминал','Радиообсерватория','Манхэттен'][i]}</span></button>`).join('')}</div>`,true);
  document.querySelectorAll('[data-map]').forEach(k=>k.onclick=()=>{data.map=k.dataset.map;save();refresh();closePanel()});
 };
 $('team').onclick=()=>{
@@ -143,12 +152,13 @@ function settings(back){
  <label class="row">Общая громкость<input type="range" min="0" max="1" step=".05" value="${data.volume}" id="volume"></label>
  <label class="row">Музыка<input type="range" min="0" max="1" step=".05" value="${data.music}" id="music"></label>
  <label class="row">Реплики<input type="range" min="0" max="1" step=".05" value="${data.voice}" id="voice"></label>
- <label class="row">Сложность ботов<select id="level"><option>Легко</option><option>Нормально</option><option>Сложно</option></select></label>
+ <label class="row">Боты твоей команды<select id="allyLevel"><option>Легко</option><option>Нормально</option><option>Сложно</option></select></label>
+ <label class="row">Боты соперника<select id="enemyLevel"><option>Легко</option><option>Нормально</option><option>Сложно</option></select></label>
  <label class="row">Графика<select id="quality"><option>Экономная</option><option>Обычная</option><option>Высокая</option></select></label>
  <label class="row">Помощь в прицеливании на телефоне<input type="checkbox" id="assist"></label>
  <label class="row">Всегда показывать сенсорные кнопки<input type="checkbox" id="touch"></label>
  <div class="row"><button class="ghost" id="guide">Как играть</button><button class="primary" id="done">Готово</button></div>`,false,true,back);
- for(const k of ['sens','volume','music','voice','level','assist','quality','touch']){
+ for(const k of ['sens','volume','music','voice','allyLevel','enemyLevel','assist','quality','touch']){
    const el=$(k),sel=el.tagName==='SELECT',check=el.type==='checkbox';
    if(sel)el.selectedIndex=data[k];if(check)el.checked=data[k];
    el.oninput=()=>{data[k]=sel?el.selectedIndex:check?el.checked:+el.value;save();Sfx.volume(data.volume);Radio.levels()};
@@ -159,10 +169,11 @@ function help(back){
  modal('Как играть',`<p><b>Телефон.</b> Веди левым пальцем для движения, правым поворачивай камеру. Удерживай кнопку с пулей для стрельбы. На ней тоже можно вести прицел. Чтобы сменить оружие, нажми на его значок.</p>
  <p><b>ПК.</b> Ходьба — WASD, огонь — ЛКМ, прицел — ПКМ, прыжок — пробел, перезарядка — R. Оружие — 1, 2, 3. Пауза — Esc.</p>
  <p><b>Закупка.</b> В начале раунда выбери основное оружие и пистолет за кредиты матча. До нажатия «В бой» можно изменить выбор без потери кредитов. Для экономии можно взять только бесплатный P-18. Чтобы снова стрелять из DMR-14, отпусти и нажми огонь.</p>
+ <p><b>Гранаты.</b> Выбери гранаты при закупке. В матче наведи прицел и коснись значка гранаты. На ПК клавиши Z, X и C бросают осколочную, световую и дымовую соответственно.</p>
  <p><b>Закладка бомбы.</b> За атаку выбери A или B. С бомбой войди в размеченный круг и удерживай кнопку установки или E три секунды. В начале раунда бомбу можно передать боту кнопкой G. Если её уронили, подойди, чтобы подобрать.</p>
  <p>За спецназ защищай оба плента. Подойди к установленной бомбе и удерживай разминирование или E пять секунд. Даже если все противники выбыли, нужно успеть до взрыва. Движение и стрельба прерывают действие.</p>
- <p>В командном бою нужно первым набрать 30 убийств. Через 4 минуты побеждает команда с бо́льшим счётом. В соревновательном режиме нужна победа в трёх раундах. Когда истекут 75 секунд, побеждает команда, у которой осталось больше бойцов, затем сравнивается здоровье со щитом.</p>
- <p>За убийство ты получаешь 25 щита, максимум 50. После гибели можно ускорить время до ×8 и смотреть за союзниками.</p>`,true,true,back);
+ <p>Во всех режимах выиграй 8 раундов. В командном бою за раунд нужно набрать 8 убийств или вести через 90 секунд. При равенстве игра идёт до следующего убийства. В соревновательном раунде устрани всех соперников. Когда истекут 75 секунд, побеждает команда, у которой осталось больше бойцов, затем сравнивается здоровье со щитом.</p>
+ <p>За убийство ты получаешь 25 щита, максимум 50. В одиночной игре после гибели можно ускорить время до ×8 и смотреть за союзниками.</p>`,true,true,back);
 }
 $('settings').onclick=()=>settings();
 async function fullscreen(toggle=false){
@@ -185,7 +196,7 @@ function listShop(keep=false){
  if(sort==='rare')rows.sort((a,b)=>b.rarity-a.rarity);
  else if(sort!=='popular')rows.sort((a,b)=>(a.price-b.price)*(sort==='up'?1:-1));
  else if(tab==='market'){
-    const featured=['shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
+    const featured=['rifle41','dmr44','shotgun59','heavy43','lmg54','knife64','gloves56','pistol60','smg47','sniper63','shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
     const rank=id=>featured.includes(id)?featured.indexOf(id):100;
     rows.sort((a,b)=>rank(a.id)-rank(b.id));
  }
