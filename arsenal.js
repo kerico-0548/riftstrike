@@ -94,6 +94,55 @@
         platePart('M247 73L356 71L362 102L254 108L242 97Z')+
         rep(7,i=>path('M'+(264+i*11)+' 73l5 0l-11 34l-5 0Z',BLACK,'opacity=".64"'))+
         screw(252,88,5)+screw(348,86,5)+rect(362,69,14,39,metal,3)+rect(366,72,5,33,a);
+    } else if(type==='shotgun') {
+      trans='rotate(8 210 90)';
+      body=rect(14,58,208,15,metal,3)+rect(26,74,175,12,metal,4)+rect(22,72,8,15,BLACK,2)+
+        rect(32,56,8,32,GUN,2)+rect(33,49,6,9,BLACK)+rect(32,47,7,4,a)+rect(45,58,4,13,a)+
+        platePart('M64 71H156L162 79V94L153 99H69L61 91Z')+
+        rep(11,i=>rect(71+7*i,75,4,20,BLACK,1.9))+rect(60,70,7,25,GUN,2)+rect(154,70,7,25,GUN,2)+
+        path('M201 86L204 114H239L249 95H242L235 108H210L208 90Z',GUN)+
+        path('M227 92Q217 101 226 107L230 106Q223 101 235 95Z',EDGE)+
+        platePart('M167 57H270L302 79L380 76L389 141L357 138L303 111L267 104L255 114L236 107L241 98L165 94Z')+
+        path('M292 83L374 81L379 125L348 115L327 95L293 94Z',BLACK)+
+        path('M314 86H367L372 108L353 104L345 92L314 90Z',a)+
+        rect(380,74,13,70,metal,3)+rect(254,64,5,36,GUN)+rail(172,50,12)+
+        rect(180,65,58,16,BLACK,4)+rect(185,67,41,9,metal,3)+rect(222,70,11,13,GUN,2)+
+        path('M252 54V41H260L267 54Z',metal)+screw(173,84)+screw(245,86)+screw(301,98)+screw(372,122);
+    } else if(type==='heavy') {
+      trans='translate(43 1) rotate(5 158 80)';
+      body=path('M119 63L135 104H203L212 73H204L197 98H140L133 64Z',GUN)+
+        path('M182 66Q166 85 178 95L184 94Q172 82 193 71Z',EDGE)+
+        path('M43 40L257 44L271 71L239 88L272 150L209 162L186 99L199 77H83L64 68H43Z',BLACK)+
+        platePart('M38 31L60 17H151L170 28H251L267 46L254 63H53L38 53Z')+
+        path('M43 37H256L259 45H43Z',metal)+rect(50,33,199,3,t)+
+        rep(4,i=>path('M'+(60+i*15)+' 20h10l-7 11h-9Z',BLACK))+
+        rep(7,i=>path('M'+(190+i*8)+' 47h5l-4 14h-5Z',BLACK))+
+        path('M30 33L41 28V58H30Z',metal)+rect(47,11,10,9,GUN)+rect(232,19,17,11,GUN)+
+        rect(78,66,79,6,metal,1)+rect(136,29,44,12,BLACK,2)+rect(141,31,34,8,metal,1)+
+        platePart('M191 63H265L244 81L229 83L259 144L214 152L196 98L208 73Z')+
+        path('M203 91L225 86L249 140L220 145Z',BLACK)+
+        rep(7,i=>path('M'+(207+i*2.7)+' '+(95+i*7)+'l17 -4l3 4l-19 4Z',GUN))+
+        path('M204 154L271 141L280 154L211 167Z',metal)+screw(228,116,7)+screw(197,70,3)+
+        dot(259,33,9,GUN)+dot(259,33,5,BLACK);
+    } else if(type==='lmg') {
+      body=rect(20,65,100,10,metal,2)+rect(12,60,30,21,metal,3)+rect(42,62,7,17,a)+
+        rep(4,i=>rect(17+i*5,63,3,14,BLACK))+rect(50,79,83,7,GUN)+
+        path('M66 79L27 121L36 124L81 85L97 118L105 114L87 77Z',GUN)+
+        rect(64,43,9,43,metal)+rect(65,40,7,5,a)+
+        path('M219 89L224 119H257L274 94H266L253 114H231L227 92Z',BLACK)+
+        path('M243 96Q233 107 242 112L247 111Q239 105 250 96Z',EDGE)+
+        platePart('M252 99L278 95L274 110L292 146L266 153L245 115Z')+
+        rect(265,62,82,21,metal,3)+rect(279,60,8,25,EDGE,1)+platePart('M296 57H379L390 112L363 116L338 94L290 89Z')+
+        rect(379,57,14,61,metal,3)+rect(308,67,54,9,BLACK,3)+screw(363,91)+
+        rect(81,55,193,44,BLACK,4)+rect(84,56,192,42,plate,3)+rect(84,56,192,42,bevel,3)+
+        rect(83,77,64,14,GUN,3)+rep(6,i=>rect(88+i*9,61,6,12,BLACK,2))+
+        path('M107 53L118 23H175L192 55H182L167 31H125L116 53Z',GUN)+
+        rect(118,20,54,13,metal,3)+rail(186,47,13)+rect(249,36,17,12,metal,1)+
+        rect(141,91,80,70,BLACK,5)+rect(146,96,70,60,plate,4)+rect(146,96,70,60,bevel,3)+
+        rect(153,101,56,48,GUN,2)+rep(5,i=>rect(158+i*10,105,6,38,BLACK,1))+
+        rect(142,90,81,10,metal,1)+rect(142,151,78,10,metal,2)+
+        rect(146,63,75,17,BLACK)+rep(7,i=>rect(151+i*10,66,8,24,'#c38b37',3)+rect(151+i*10,72,8,9,metal)+rect(153+i*10,83,3,6,'#ffe294'))+
+        rect(226,68,31,12,GUN,3)+rect(230,70,16,7,EDGE,1)+screw(233,92)+screw(264,68);
     } else if(type==='pistol') {
       trans='translate(65 13) rotate(7 140 70) scale(1.05)';
       body=path('M95 65L204 69L178 105H127Q98 98 95 65Z',GUN)+
@@ -110,7 +159,7 @@
         rep(4,i=>rect(51+i*10,36,5,14,BLACK,2))+
         rect(112,23,54,16,BLACK,2)+rect(118,25,45,10,metal,1)+screw(144,66)+screw(188,74);
     } else {
-      let long=type==='sniper',compact=type==='smg';
+      let dmr=type==='dmr',long=type==='sniper'||dmr,compact=type==='smg';
       let mag=compact?'M179 89L204 89L202 164L177 164Z':long?'M185 92L222 92L221 128L184 127Z':'M171 92L212 94Q209 130 187 159L146 144Q164 126 171 92Z';
       const grip=path('M246 95H277L270 108L292 150L264 157L244 115Z',BLACK)+
         platePart('M251 99H270L263 107L283 146L266 150L251 117Z')+
@@ -131,7 +180,14 @@
         butt=rect(284,63,94,12,metal)+rect(284,83,94,10,GUN)+platePart('M341 61L376 62L379 123L368 122L344 87Z')+
           rect(376,61,8,63,metal,3)+screw(360,75);
       }
-      let x=compact?99:long?120:73;
+      if(dmr) {
+        barrel=rect(17,70,110,10,metal)+rect(12,66,23,17,metal)+rect(39,70,5,10,a)+
+          rep(3,i=>rect(16+i*6,68,3,12,BLACK))+rect(56,69,34,12,GUN,1);
+        butt=rect(276,64,91,14,metal)+path('M282 85L358 102V111L280 92Z',GUN)+
+          platePart('M292 56H377L387 114L356 115L357 77H305Z')+rect(378,55,13,62,metal,2)+
+          rect(311,48,57,13,GUN,3)+screw(364,69)+screw(366,101);
+      }
+      let x=dmr?81:compact?99:long?120:73;
       body=barrel+butt+grip+trigger+path(mag,metal)+path(mag,plate,'opacity=".65"')+path(mag,bevel)+
         (compact?rep(3,i=>rect(181+i*7,108,3,48,BLACK,1))+rect(174,158,31,8,GUN):
           long?rep(5,i=>rect(190+i*6,103,3,20,BLACK)):
@@ -145,7 +201,12 @@
         rect(193,71,8,11,GUN,1)+rect(250,61,28,5,metal,1)+rect(275,67,9,21,GUN,1)+
         screw(177,77)+screw(210,94)+screw(249,91)+screw(271,75)+rect(249,84,18,4,BLACK,2)+
         path('M'+x+' 63v-22h6l6 22Z',GUN)+rect(x+1,39,4,3,a);
-      if(long) body+=rect(172,33,16,21,GUN)+rect(228,33,16,21,GUN)+
+      if(dmr) body+=rect(172,44,87,10,GUN,2)+rect(189,35,49,12,metal,2)+
+        rect(160,20,96,23,metal,4)+rect(150,16,25,31,plate,2)+rect(150,16,25,31,bevel,2)+
+        rect(147,16,6,31,BLACK,1)+rect(243,17,21,29,metal,2)+rect(239,18,5,27,a)+
+        rect(191,11,17,16,metal,2)+dot(200,31,12,GUN)+screw(200,31,7)+
+        rect(102,90,36,9,GUN,3)+rect(110,97,9,24,metal,1)+screw(115,97);
+      else if(long) body+=rect(172,33,16,21,GUN)+rect(228,33,16,21,GUN)+
         rect(135,21,139,18,metal)+path('M121 12L152 12L175 22V37L152 47H121Z',metal)+
         rect(119,11,9,37,BLACK,2)+rect(132,12,5,35,a)+rect(247,17,37,25,metal,2)+
         rep(3,i=>rect(262+i*6,16,3,27,BLACK))+rect(192,13,20,29,GUN)+dot(202,29,12,BLACK)+dot(202,29,7,EDGE)+
@@ -248,10 +309,11 @@
     }
 
     const side=type==='pistol',scope=type==='sniper',short=type==='smg';
-    const X=(side?73:short?81:94)*(1-ads),Y=(side?68:short?82:74)+ads*(scope?44:0);
+    const pump=type==='shotgun',belt=type==='lmg',dmr=type==='dmr',heavy=type==='heavy';
+    const X=(side?73:short?81:heavy?79:belt?99:94)*(1-ads),Y=(side?68:short?82:pump?69:74)+ads*(scope?44:0);
     // x runs from muzzle to shoulder, y is down, z is right.
     const project=(x,y,z)=>[(X+z)*330/(330-x),(Y+y)*330/(330-x)];
-    muzzle=project(side?112:short?47:0,0,0);
+    muzzle=project(side?112:heavy?72:short?47:0,0,0);
     function tube(x,end,y,r,c) {
       const [x0,y0]=project(x,y,0),[x1,y1]=project(end,y,0);
       let r0=330*r/(330-x),r1=330*r/(330-end);
@@ -300,6 +362,71 @@
         poly('#ffffff30',...u,...v,...project(end,y+.4,rr),...project(end,y+.4,l));
       }
     }
+    if(heavy) {
+      glove(X*2.85+58,287,1.56,-.4,true);
+      prism(97,231,3,17,12,GUN);
+      prism(162,244,10,40,13,BLACK);
+      prism(181,243,12,30,14,print);
+      glove(X*2.7-39,285,1.44,.45);
+      tube(72,91,0,10,GUN);
+      prism(82,243,-13,26,15,print);
+      prism(84,248,-15,6,12,GUN);
+      prism(83,166,-20,8,8,print);
+      prism(85,92,-24,5,2,BLACK);
+      stud(...project(92,-23,0),2,a);
+      for(let i=0;i<5;i++){
+        prism(97+i*10,102+i*10,-20.4,1,7,BLACK);
+        prism(97+i*10,102+i*10,-9,12,.9,BLACK,-15);
+      }
+      prism(163,194,-17,4,9,BLACK);
+      tube(166,189,-11,6,EDGE);
+      prism(191,245,-18,8,12,print);
+      for(let i=0;i<6;i++)prism(209+i*5,212+i*5,-8,17,1,BLACK,-15);
+      prism(237,247,-21,5,13,BLACK);
+      for(let i of [-9,9]) {
+        prism(238,247,-28,9,4,GUN,i);stud(...project(247,-24,i),4,t);
+      }
+      prism(241,245,-10,21,11,GUN);
+      prism(243,246,-9,19,9,BLACK);
+      let [cx,cy]=project(246,-1,0);
+      stud(cx,cy,26,GUN);stud(cx,cy,21,EDGE);stud(cx,cy,15,BLACK);screw(cx,cy,9);
+      for(let i=0;i<4;i++) prism(240,245,14+i*4,2,13,GUN);
+      return;
+    }
+    if(pump) {
+      tube(15,161,13,7,BLACK);
+      tube(34,150,13,8,GUN);
+      tube(0,164,-3,9,GUN);
+      tube(11,15,-3,9.5,a);
+      prism(23,30,-15,29,9,BLACK);
+      prism(25,29,-22,8,2,EDGE);stud(...project(29,-21,0),2,a);
+      prism(82,151,1,28,16,print);
+      for(let j=0;j<8;j++)prism(85+j*8,89+j*8,2,26,16.3,BLACK);
+      glove(X*1.52-35,184,1.17,.54);
+      tube(145,299,2,14,print);
+      prism(145,296,-8,37,15,print);
+      prism(149,298,-12,7,10,GUN);
+      prism(152,295,-13,3,7,print);
+      prism(173,229,-14,3,8,BLACK);
+      for(let j=0;j<8;j++)prism(175+j*7,178+j*7,-15,3,8,GUN);
+      prism(154,183,-3,14,1.1,BLACK,-15);
+      prism(157,176,0,7,1.5,EDGE,-16);
+      prism(176,179,4,6,5,GUN,-20);
+      prism(187,231,0,25,2,GUN,-15);
+      for(let i=0;i<5;i++) {
+        let u=188+i*9;
+        prism(u,u+7,-1,25,3.8,'#9b2518',-18);
+        prism(u,u+7,-2,6,4,'#e5ad4a',-18);
+        prism(u,u+7.5,10,7,4.2,BLACK,-18);
+        stud(...project(u+4,-2,-18),4.6,'#efca71');
+        stud(...project(u+4,-2,-18),2.1,'#553420');
+      }
+      prism(224,233,-20,8,10,BLACK);
+      for(const i of [-7,7])prism(224,232,-24,6,2.4,GUN,i);
+      prism(236,294,-13,3,1.8,a);
+      for(const x of [154,184,236,249])screw(...project(x,1,-15),4);
+      return;
+    }
     if(side) {
       glove(X*2.9+56,282,1.56,-.44,true);
       prism(112,128,-5,10,5,GUN);
@@ -327,7 +454,7 @@
     }
     // Long guns. A sleeve sits behind the barrel. The supporting hand is
     // inserted after the guard and before the receiver to preserve occlusion.
-    const start=short?47:0,guard=scope?101:short?93:64;
+    const start=short?47:0,guard=scope?101:short?93:dmr?83:64;
     tube(start,start+20,0,7,GUN);
     for(let i=0;i<3;i++)tube(start+3+i*5,start+5+i*5,0,7.2,BLACK);
     tube(start+20,start+23,0,7.3,a);
@@ -347,6 +474,35 @@
       stud(...project(guard+5,-28,0),2,a);
     }
     glove(X*1.65-43,short?216:196,1.12,.54);
+    if(belt) {
+      prism(142,210,9,73,28,BLACK);
+      prism(146,207,14,63,29,print);
+      for(let j=0;j<6;j++)prism(150+j*9,155+j*9,24,51,1.5,GUN,-29);
+      prism(141,210,10,10,30,GUN);
+      prism(143,210,72,8,30,GUN);
+      prism(150,296,-20,44,19,print);
+      prism(150,296,-23,8,16,GUN);
+      prism(155,294,-25,4,13,print);
+      prism(163,203,-17,16,2,BLACK,-20);
+      for(let i=0;i<8;i++){
+        let x=170+i*5.5,z=-19-Math.sin(i*.22)*19,y=-7+i*i*.62;
+        prism(x,x+5,y,6,12,'#b4843e',z);
+        prism(x,x+5.4,y-.6,7,4,GUN,z);
+        stud(...project(x+2,y+2,z-12),7,'#70512a');
+        stud(...project(x+2,y+1,z-12.6),5.5,'#ecc777');
+        stud(...project(x+2,y+1,z-13),2.2,'#674b2e');
+      }
+      prism(198,225,-30,6,16,BLACK);
+      for(let i of [-12,12])prism(212,224,-44,16,3,GUN,i);
+      let [cx,cy]=project(223,-37,0);
+      stud(cx,cy,23,BLACK);stud(cx,cy,19,EDGE);stud(cx,cy,15,'#152131');stud(cx,cy,4,a);
+      prism(236,260,-26,5,16,GUN);
+      prism(238,258,-27,4,11,BLACK);
+      for(let j=0;j<5;j++)prism(239+j*4,241+j*4,-28,2,9,GUN);
+      for(let j=0;j<4;j++)prism(224+j*9,228+j*9,-15,21,1,GUN,-19);
+      for(let x of [157,216,259])screw(...project(x,-12,-20),5);
+      return;
+    }
     prism(155,200,11,70,9,BLACK);
     prism(157,195,23,63,10,print);
     for(let i=0;i<3;i++)prism(163+i*10,167+i*10,28,52,1,BLACK,-10);
@@ -363,7 +519,23 @@
     for(const x of [165,184,218,246,251]) screw(...project(x,x===184?7:-9,-16.3),1.2*330/(330-x));
     prism(161,299,-18,7,10,GUN);
     for(let i=163;i<246;i+=6)prism(i,i+3.8,-20,4,10,BLACK);
-    if(scope) {
+    if(dmr) {
+      prism(164,224,-27,9,12,BLACK);
+      tube(148,162,-36,14,print);
+      tube(162,168,-36,14.4,GUN);
+      tube(168,196,-36,11,BLACK);
+      prism(177,191,-55,9,7,GUN);
+      screw(...project(184,-36,-12),14);
+      tube(196,215,-36,13,print);
+      tube(215,218,-36,13.2,a);
+      tube(218,225,-36,13,BLACK);
+      const [cx,cy]=project(225,-36,0);
+      stud(cx,cy,42,BLACK);stud(cx-1,cy-1,39,EDGE);stud(cx,cy,36,SHADOW);
+      stud(cx,cy,32,fade(cx-15,cy-32,cx+20,cy+32,'#d7c587','#634233','#2f2029','#a3613d'));
+      poly('#eaeee79c',cx-23,cy-11,cx-13,cy-23,cx+9,cy-23,cx-15,cy-18);
+      poly('#ffda61',cx-14,cy+6,cx,cy-4,cx+14,cy+6,cx,cy+1);
+      prism(225,234,-24,5,12,BLACK);
+    } else if(scope) {
       prism(160,226,-26,9,9,BLACK);
       tube(128,129,-36,18,print);
       tube(129,133,-36,18.3,BLACK);
@@ -443,7 +615,8 @@
     const dx=Math.sin(time*8)*11*bob*wave+kick*7-305*slash;
     const dy=(Math.sin(time*2.1)*2.1+Math.cos(time*16)*6*bob)*wave+dip*133+kick*10-63*slash;
     ctx.save();ctx.translate(w*.5+dx*unit,h*.5+dy*unit);ctx.scale(unit,unit);
-    ctx.translate(200,280);ctx.rotate(kick*.062+dip*.46-.34*slash);ctx.translate(-200,-280);
+    const force=type==='heavy'||type==='shotgun'?1.75:1;
+    ctx.translate(200,280);ctx.rotate(kick*.062*force+dip*.46-.34*slash);ctx.translate(-200,-280);
     if(flash>0&&muzzle) {
       ctx.save();ctx.translate(...muzzle);
       const f=flash*(type==='pistol'?52:76);

@@ -1,6 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const art={
+ chest:'M2 10V7l2-3h16l2 3v3H2z M2 10v9l2 1h16l2-1v-9M7 4v6M17 4v6M10 10v4h4v-4M7 15v5M17 15v5',
+ up:'M4 13l8-7 8 7m-16 6 8-7 8 7M4 5l1-1 1 1M18 5l1-1 1 1',
+ case:'M4 7h16l2 2v10l-2 2H4l-2-2V9zm4 0V3h8v4M6 11v6m12-6v6m-9-3h1l1-2 2 5 1-3h1',
  home:'M2 10 12 2l10 8v11h-7v-7H9v7H2z',
  box:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4',
  cart:'M2 3h3l3.2 12.2H19l3-9H6 M10 20a1 1 0 1 0 0 .1M19 20a1 1 0 1 0 0 .1',
@@ -27,7 +30,10 @@ const ico=k=>'<i>'+icon(k)+'</i>',coin='<i class="coin"></i>';
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 $('sparks').innerHTML=Array.from({length:27},(_,k)=>`<b style="left:${Math.random()*100}%;top:${50+Math.random()*53}%;animation-duration:${2+Math.random()*4}s;animation-delay:-${Math.random()*6}s"></b>`).join('');
 const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон'};
-const types=Object.keys(Weapons),labels=['Винтовки','Пистолеты-пулемёты','Снайперские','Пистолеты','Ножи','Перчатки'];
+const factions=['Спецназ','Террористы'];
+const types=Object.keys(Weapons),labels=['Винтовки','Пистолеты-пулемёты','Снайперские','Пистолеты','Ножи','Перчатки','Дробовики','Пулемёты','Марксманские винтовки','Тяжёлые пистолеты'];
+const primaries=types.filter(k=>Weapons[k].slot==='primary');
+const classLabels={rifle:'Автомат',smg:'Пистолет-пулемёт',sniper:'Снайперская',shotgun:'Дробовик',lmg:'Пулемёт',dmr:'Полуавтомат',pistol:'Пистолет',heavy:'Тяжёлый пистолет'};
 const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272'];
 const patterns=[
 'Графит 364251 19232e 788b9b','Вулкан 19212e ff672a ece8df','Радиант 25154a c94bf5 59faff','Тайфун 0c416e 25d6ea e7f8ff',
@@ -47,14 +53,24 @@ patterns.forEach((s,j)=>{
  types.forEach((type,k)=>{
   const rarity=j?1+(j*13+k*7)%4:0;
   const item={id:type+j,type,k,name:name.replace('_',' '),skin:{base:'#'+base,accent:'#'+accent,trim:'#'+trim,pattern:j%8},
-    price:j?Math.round(([0,180,780,2580,6480][rarity]+(j*57+k*233)%493)*(k>3?1.9:1)):0,rarity};
+    price:j?Math.round(([0,180,780,2580,6480][rarity]+(j*57+k*233)%493)*(k===4||k===5?1.9:1)):0,rarity};
   catalog.push(item);byID[item.id]=item;
  });
 });
 const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
 let data={nick:'Игрок',coins:2500,dev:false,owned:[...types.map(t=>t+'0'),'rifle1'],eq:{...defaultEquip},primary:'rifle',team:0,mode:0,map:'port',
- sens:1,volume:.55,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
+ sens:1,volume:.55,music:.45,voice:.85,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
 try{Object.assign(data,JSON.parse(localStorage.getItem('rift:1')||'{}'))}catch{}
+// Migrate the original six equipment slots without resetting the player's collection.
+data.owned=Array.from(new Set([...data.owned.filter(id=>byID[id]),...types.map(t=>t+'0'),'rifle1']));
+data.eq={...defaultEquip,...data.eq};
+for(const t of types)if(!data.owned.includes(data.eq[t])||byID[data.eq[t]]?.type!==t)data.eq[t]=defaultEquip[t];
+if(!primaries.includes(data.primary))data.primary='rifle';
+function equip(o){
+ if(!data.owned.includes(o.id))return;
+ data.eq[o.type]=o.id;
+ if(primaries.includes(o.type))data.primary=o.type;
+}
 const save=()=>{try{localStorage.setItem('rift:1',JSON.stringify(data))}catch{notice('Для сохранения прогресса нужен доступ к хранилищу браузера')}};
 const current=t=>byID[data.eq[t]],skin=t=>current(t).skin;
 const nameOf=t=>Weapons[t].name,thumb=o=>Armory.icon(o.type,o.skin);
@@ -77,21 +93,22 @@ function modal(title,body,wide=false,close=true,onClose=null){
 document.addEventListener('click',e=>{if(e.target.closest('button')&&$('battle').hidden)click()},true);
 $('shade').onclick=e=>{if(e.target===$('shade')&&$('close'))closePanel()};
 function refresh(){
+ teams.splice(0,2,...(data.mode===2?factions:['Альфа','Омега']));
  $('who').innerHTML=`<strong></strong><small>${data.dev?ico('code')+'Разработчик':'Уровень '+(1+Math.floor(data.stats[2]/10))}</small>`;
  $('who').firstChild.textContent=data.nick;$('balance').textContent=fmt(data.coins);
  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',Number(b.dataset.mode)===data.mode));
  $('map').style.setProperty('--picture','url('+data.map+'.webp)');
  $('mapname').innerHTML='<small>Карта</small>'+maps[data.map];
  $('team').style.setProperty('--team',hues[data.team]);
- $('teamname').innerHTML='<small>Команда</small>'+teams[data.team];
+ $('teamname').innerHTML='<small>'+(data.mode===2?(data.team?'Атака':'Защита'):'Команда')+'</small>'+teams[data.team];
  const o=current(data.primary);
- $('kit').innerHTML=`<span class="sample">${thumb(o)}</span><span class="type"><small>Снаряжение</small>${nameOf(o.type)} · ${o.name}</span>${ico('swap')}`;
+ $('kit').innerHTML=`<span class="sample">${thumb(o)}</span><span class="type"><small>Избранное</small>${nameOf(o.type)} · ${o.name}</span>${ico('swap')}`;
 }
 function changeTab(next){
  $('toast').hidden=true;
  tab=next;$('lobby').hidden=next!=='lobby';$('shop').hidden=next==='lobby';
  document.querySelectorAll('[data-tab]').forEach(k=>k.classList.toggle('selected',k.dataset.tab===tab));
- if(tab!=='lobby'){category='all';listShop()}refresh();
+ if(tab!=='lobby'){category='all';$('weaponFilter').value='';listShop()}refresh();
 }
 document.querySelectorAll('[data-tab]').forEach(k=>k.onclick=()=>changeTab(k.dataset.tab));
 document.querySelectorAll('.mode').forEach(k=>k.onclick=()=>{data.mode=+k.dataset.mode;save();refresh()});
@@ -100,13 +117,17 @@ $('map').onclick=()=>{
  document.querySelectorAll('[data-map]').forEach(k=>k.onclick=()=>{data.map=k.dataset.map;save();refresh();closePanel()});
 };
 $('team').onclick=()=>{
- modal('Команда',`<div class="twocol">${teams.map((n,i)=>`<button data-team="${i}" style="--team:${hues[i]};background:linear-gradient(40deg,${hues[i]}32,transparent)" class="mapcard ${data.team===i?'picked':''}">${ico('shield')}<strong>${n}</strong></button>`).join('')}</div><p>Ты и четыре бота против пяти соперников. Над союзниками видны имена.</p>`);
+ modal(data.mode===2?'Выбери сторону':'Команда',`<div class="twocol">${teams.map((n,i)=>`<button data-team="${i}" style="--team:${hues[i]};background:linear-gradient(40deg,${hues[i]}32,transparent)" class="mapcard ${data.team===i?'picked':''}">${ico('shield')}<strong>${n}</strong>${data.mode===2?'<span>'+(i?'Установить бомбу':'Защитить A и B')+'</span>':''}</button>`).join('')}</div><p>${data.mode===2?'Атака выбирает один из двух плентов. На установку есть 95 секунд. После установки у спецназа 32 секунды на разминирование. Удерживай кнопку действия или E.':'Ты и четыре бота против пяти соперников. Над союзниками видны имена.'}</p>`);
  document.querySelectorAll('[data-team]').forEach(k=>k.onclick=()=>{data.team=+k.dataset.team;save();refresh();closePanel()});
 };
 $('kit').onclick=()=>{
- modal('Основное оружие',`<div class="twocol">${types.slice(0,3).map((k,i)=>`<button data-gun="${k}" class="ghost ${data.primary===k?'picked':''}" style="flex-direction:column;min-width:0;padding:1em .3em"><div style="width:95%;height:13vh">${thumb(current(k))}</div><b>${nameOf(k)}</b><small>${['Автомат','Пистолет-пулемёт','Снайперская'][i]}</small></button>`).join('')}</div><p>В бою можно переключаться между основным оружием, пистолетом и ножом.</p>`,true);
+ modal('Избранное оружие',`<div class="favGuns">${primaries.map(k=>`<button data-gun="${k}" class="ghost ${data.primary===k?'picked':''}"><div class="sample">${thumb(current(k))}</div><b>${nameOf(k)}</b><small>${classLabels[k]}</small></button>`).join('')}</div><p>Избранное оружие отмечено звездой в закупке. Ты сам решаешь, что взять в раунд.</p>`,true);
  document.querySelectorAll('[data-gun]').forEach(k=>k.onclick=()=>{data.primary=k.dataset.gun;save();refresh();closePanel()});
 };
+document.querySelectorAll('[data-cases]').forEach(k=>k.onclick=()=>window.showCases());
+document.querySelectorAll('[data-upgrade-open]').forEach(k=>k.onclick=()=>window.showUpgrade());
+$('weaponFilter').innerHTML='<option value="">Все модели</option>'+types.filter(t=>Weapons[t].slot).map(t=>'<option value="'+t+'">'+nameOf(t)+'</option>').join('');
+$('weaponFilter').onchange=()=>listShop();
 function stats(arr,titles){return '<div class="stats">'+arr.map((n,k)=>`<div class="stat"><b>${n}</b><small>${titles[k]}</small></div>`).join('')+'</div>'}
 $('profile').onclick=()=>{
  modal(data.dev?'Профиль разработчика':'Профиль игрока',`<label class="row">Позывной<input type="text" maxlength="14" id="nick" autocomplete="off"></label>
@@ -119,22 +140,27 @@ $('wallet').onclick=()=>{
 };
 function settings(back){
  modal('Настройки',`<label class="row">Чувствительность<input type="range" min="0.35" max="2.4" step=".05" value="${data.sens}" id="sens"></label>
- <label class="row">Громкость<input type="range" min="0" max="1" step=".05" value="${data.volume}" id="volume"></label>
+ <label class="row">Общая громкость<input type="range" min="0" max="1" step=".05" value="${data.volume}" id="volume"></label>
+ <label class="row">Музыка<input type="range" min="0" max="1" step=".05" value="${data.music}" id="music"></label>
+ <label class="row">Реплики<input type="range" min="0" max="1" step=".05" value="${data.voice}" id="voice"></label>
  <label class="row">Сложность ботов<select id="level"><option>Легко</option><option>Нормально</option><option>Сложно</option></select></label>
  <label class="row">Графика<select id="quality"><option>Экономная</option><option>Обычная</option><option>Высокая</option></select></label>
  <label class="row">Помощь в прицеливании на телефоне<input type="checkbox" id="assist"></label>
  <label class="row">Всегда показывать сенсорные кнопки<input type="checkbox" id="touch"></label>
  <div class="row"><button class="ghost" id="guide">Как играть</button><button class="primary" id="done">Готово</button></div>`,false,true,back);
- for(const k of ['sens','volume','level','assist','quality','touch']){
+ for(const k of ['sens','volume','music','voice','level','assist','quality','touch']){
    const el=$(k),sel=el.tagName==='SELECT',check=el.type==='checkbox';
    if(sel)el.selectedIndex=data[k];if(check)el.checked=data[k];
-   el.oninput=()=>{data[k]=sel?el.selectedIndex:check?el.checked:+el.value;save();Sfx.volume(data.volume)};
+   el.oninput=()=>{data[k]=sel?el.selectedIndex:check?el.checked:+el.value;save();Sfx.volume(data.volume);Radio.levels()};
  }
  $('done').onclick=closePanel;$('guide').onclick=()=>help(()=>settings(back));
 }
 function help(back){
  modal('Как играть',`<p><b>Телефон.</b> Веди левым пальцем для движения, правым поворачивай камеру. Удерживай кнопку с пулей для стрельбы. На ней тоже можно вести прицел. Чтобы сменить оружие, нажми на его значок.</p>
  <p><b>ПК.</b> Ходьба — WASD, огонь — ЛКМ, прицел — ПКМ, прыжок — пробел, перезарядка — R. Оружие — 1, 2, 3. Пауза — Esc.</p>
+ <p><b>Закупка.</b> В начале раунда выбери основное оружие и пистолет за кредиты матча. До нажатия «В бой» можно изменить выбор без потери кредитов. Для экономии можно взять только бесплатный P-18. Чтобы снова стрелять из DMR-14, отпусти и нажми огонь.</p>
+ <p><b>Закладка бомбы.</b> За атаку выбери A или B. С бомбой войди в размеченный круг и удерживай кнопку установки или E три секунды. В начале раунда бомбу можно передать боту кнопкой G. Если её уронили, подойди, чтобы подобрать.</p>
+ <p>За спецназ защищай оба плента. Подойди к установленной бомбе и удерживай разминирование или E пять секунд. Даже если все противники выбыли, нужно успеть до взрыва. Движение и стрельба прерывают действие.</p>
  <p>В командном бою нужно первым набрать 30 убийств. Через 4 минуты побеждает команда с бо́льшим счётом. В соревновательном режиме нужна победа в трёх раундах. Когда истекут 75 секунд, побеждает команда, у которой осталось больше бойцов, затем сравнивается здоровье со щитом.</p>
  <p>За убийство ты получаешь 25 щита, максимум 50. После гибели можно ускорить время до ×8 и смотреть за союзниками.</p>`,true,true,back);
 }
@@ -152,13 +178,14 @@ $('expand').onclick=$('turn').onclick=()=>fullscreen(true);
 function listShop(keep=false){
  const options={all:'Все',guns:'Оружие',knife:'Ножи',gloves:'Перчатки'};
  $('categories').innerHTML=Object.entries(options).map(([v,n])=>`<button class="filter ${v===category?'selected':''}" data-cat="${v}">${n}</button>`).join('');
- $('categories').querySelectorAll('button').forEach(k=>k.onclick=()=>{category=k.dataset.cat;listShop()});
- const owned=id=>data.owned.includes(id),sort=$('sort').value;
- let rows=catalog.filter(i=>(tab==='inventory'?owned(i.id):i.price>0)&&(category==='all'||category===i.type||category==='guns'&&i.k<4));
+ $('categories').querySelectorAll('button').forEach(k=>k.onclick=()=>{category=k.dataset.cat;$('weaponFilter').value='';listShop()});
+ $('weaponFilter').hidden=category!=='guns';
+ const owned=id=>data.owned.includes(id),sort=$('sort').value,model=$('weaponFilter').value;
+ let rows=catalog.filter(i=>(tab==='inventory'?owned(i.id):i.price>0)&&(category==='all'||category===i.type||category==='guns'&&Weapons[i.type].slot&&(!model||model===i.type)));
  if(sort==='rare')rows.sort((a,b)=>b.rarity-a.rarity);
  else if(sort!=='popular')rows.sort((a,b)=>(a.price-b.price)*(sort==='up'?1:-1));
  else if(tab==='market'){
-    const featured=['rifle17','knife9','gloves3','sniper23','smg6','pistol2','knife19','rifle10','gloves18','sniper26'];
+    const featured=['shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
     const rank=id=>featured.includes(id)?featured.indexOf(id):100;
     rows.sort((a,b)=>rank(a.id)-rank(b.id));
  }
@@ -177,20 +204,21 @@ function listShop(keep=false){
 $('sort').onchange=()=>listShop();
 $('items').onclick=e=>{const el=e.target.closest('[data-item]');if(el)detail(byID[el.dataset.item])};
 function detail(o){
- const own=data.owned.includes(o.id),active=data.eq[o.type]===o.id&&(o.k>=3||data.primary===o.type),sell=Math.floor(o.price*.8);
+ const own=data.owned.includes(o.id),active=data.eq[o.type]===o.id,sell=Math.floor(o.price*.8);
  const action=own?(active?'Надето':'Надеть'):'Купить '+coin+fmt(o.price);
  const tradable=own&&o.price>0&&o.id!=='rifle1';
  modal(nameOf(o.type)+' · '+o.name,`<div class="display" style="${tone(o)}">${thumb(o)}</div>
  <div class="row"><span style="color:${colors[o.rarity]}">${rarities[o.rarity]}</span><span>${labels[o.k]}</span></div>
- <div class="row">${tradable?'<button class="ghost" id="sell">Продать '+coin+fmt(sell)+'</button>':''}<button id="action" class="primary" ${active?'disabled':''}>${action}</button></div>`);
+ <div class="row">${tradable?'<button class="ghost" id="goUp">Апгрейд</button><button class="ghost" id="sell">Продать '+coin+fmt(sell)+'</button>':''}<button id="action" class="primary" ${active?'disabled':''}>${action}</button></div>`);
  $('action').onclick=()=>{
    if(!own){
      if(data.coins<o.price){notice('Недостаточно монет');return}
      data.coins-=o.price;data.owned.push(o.id);Sfx.play('buy');
    }
-   data.eq[o.type]=o.id;if(o.k<3)data.primary=o.type;
+   equip(o);
    save();refresh();closePanel();listShop(true);notice((own?'Надето':'Куплено и надето')+' · '+o.name);
  };
+ if($('goUp'))$('goUp').onclick=()=>window.showUpgrade(o.id);
  if($('sell'))$('sell').onclick=()=>{
    modal('Продать скин?',`<p>${nameOf(o.type)} · ${o.name} исчезнет из инвентаря. Ты получишь ${fmt(sell)} монет.</p><div class="row"><button id="cancel" class="ghost">Отмена</button><button id="confirm" class="primary">Продать</button></div>`);
    $('cancel').onclick=()=>detail(o);
@@ -200,8 +228,9 @@ function detail(o){
    };
  };
 }
+if(!data.hasBombMode){data.hasBombMode=true;data.mode=2;save()}
 refresh();
-(async function activate(){
+async function activate(){
  const k=new URLSearchParams(location.hash.slice(1)).get('dev');
  if(!k)return;
  try{
@@ -212,5 +241,6 @@ refresh();
    }
    history.replaceState(null,'',location.pathname+location.search);
  }catch{notice('Для входа разработчика открой игру через HTTPS')}
-})();
-
+}
+window.addEventListener('hashchange',activate);
+activate();

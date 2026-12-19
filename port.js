@@ -1,13 +1,20 @@
-// The two routes through each half of the dockyard are related by a half turn.
+// Port 07. The two yards share a mid crane and have distinct flanking routes.
 window.buildPort = function buildPort(geo) {
+  const width=56,depth=68;
+  const sites=[{id:'A',x:-18,z:14,r:3.7},{id:'B',x:17,z:10,r:3.7}];
   const walls = [];
-  const spawns = [1,-1].map(s => [0,-5.5,5.5,-13.6,13.6].map(x => ({x:s*x || 0,z:24*s})));
+  const spawns = [1,-1].map(s => [0,-7,7,-17,17].map(x => ({x:s*x || 0,z:30*s})));
+  // Only horizontal dimensions use the dock's modular grid. All public coordinates
+  // and collision extents are in world metres. Keep cover and eye heights unchanged.
+  const sx=width/44,sz=depth/54;
+  const metre=([x,y,z])=>[x*sx,y,z*sz];
   const amber='#f0852c', dark='#263745', steel='#455863', ivory='#f3efda',
     light='#a8b4b1', sun='#ffcc6d', asphalt='#a1998a', shade='#656973',
     paint='#f4bf57', red='#d25332', sea='#248a91', blue='#33759d';
-  const box = (x,y,z,w,h,d,c,t=0) => geo.box(x,y,z,w,h,d,c,0,0,0,t);
-  const quad = (a,b,c,d,col,t=0) => geo.quad(a,b,c,d,col,t);
-  const beam = (a,b,w,h,c) => {
+  const box = (x,y,z,w,h,d,c,t=0) => geo.box(x*sx,y,z*sz,w*sx,h,d*sz,c,0,0,0,t);
+  const quad = (a,b,c,d,col,t=0) => geo.quad(metre(a),metre(b),metre(c),metre(d),col,t);
+  const beam = (from,to,w,h,c) => {
+    const a=metre(from),b=metre(to);
     const [dx,dy,dz]=b.map((v,i)=>v-a[i]);
     geo.box(a[0]+dx/2,a[1]+dy/2,a[2]+dz/2,w,h,
       Math.hypot(dx,dy,dz),c,Math.atan2(dx,dz),-Math.atan2(dy,Math.hypot(dx,dz)),0,0);
@@ -33,8 +40,8 @@ window.buildPort = function buildPort(geo) {
     return {panel,part,slash,span};
   }
   function solid(x,z,w,d,h) {
-    walls.push({x,z,w,d,h});
-    const l=x-w/2, r=x+w/2, f=z-d/2, n=z+d/2, dx=h*.6, dz=h*.4, yy=.015;
+    walls.push({x:x*sx,z:z*sz,w:w*sx,d:d*sz,h});
+    const l=x-w/2, r=x+w/2, f=z-d/2, n=z+d/2, dx=h*.6/sx, dz=h*.4/sz, yy=.015;
     // Project the two exposed edges onto the tarmac. The contact strip is darker.
     quad([l,yy,n],[l+dx,yy,n+dz],[r+dx,yy,n+dz],[r,yy,n],shade,3);
     quad([r,yy,n],[r+dx,yy,n+dz],[r+dx,yy,f+dz],[r,yy,f],shade,3);
@@ -48,14 +55,7 @@ window.buildPort = function buildPort(geo) {
   // Segmented stencils, used on the bay doors and crane.
   function stencil(f,g,u,y,h,color,offset=.032) {
     const line=(x,a,b,d)=>f.panel(u+x*h,y+a*h,b*h,d*h,color,offset);
-    if(g==='A'){
-      for (const s of [-1,1]) f.slash(u+s*.195*h,y,h*.175,h,-s*.245*h,color,offset);
-      line(0,-.116,.43,.144);
-    }else if(g==='B'){
-      for (const v of [-.429,0,.429]) line(-.053,v,.55,.142);
-      for (const v of [-.212,.212]) line(.219,v,.16,.34);
-      line(-.247,0,.162,1);
-    }else if(g==='0'){
+    if(g==='0'){
       for(const s of [-1,1]) {line(s*.226,0,.145,.88); line(0,s*.422,.46,.156);}
     }else if(g==='7'){
       line(0,.424,.623,.152);
@@ -150,7 +150,7 @@ window.buildPort = function buildPort(geo) {
     }
   }
   function dock(x,z,dir,mark) {
-    const w=8.4,d=7.2,h=5.75,color=mark==='A'?'#217a8b':'#b85732';
+    const w=8.4,d=7.2,h=5.75,color=mark==='7'?'#217a8b':'#b85732';
     solid(x,z,w,d,h);
     box(x,h/2,z,w,h,d,'#c7c4b8',1);
     box(x,h-.16,z,w+.32,.322,d+.32,dark,4);
@@ -199,20 +199,98 @@ window.buildPort = function buildPort(geo) {
       }
     }
   }
-  // Mirrored bays. Leave at least two metres clear at each playable junction.
+  // Both spawn courts have short and long approaches to the rails.
   for(const s of [-1,1]) {
-    dock(10.6*s,17*s,s>0?0:2,s>0?'A':'B');
-    freight(-9.5*s,16*s,3.2,8.4,[blue,s>0?sea:'#a64c38']);
-    freight(-19*s,15*s,6,3,[s>0?red:sea]);
+    dock(10.6*s,17*s,s>0?0:2,s>0?'7':'0');
+    freight(s>0?-9.28:9.5,16*s,3.2,8.4,[blue,s>0?sea:'#a64c38']);
     freight(-.8*s,8.5*s,8.4,3,[s>0?'#dc5f2d':'#388595']);
-    freight(-13.5*s,6.6*s,6,3.2,[s>0?sea:amber]);
-    freight(19.6*s,6*s,4.35,7.2,['#335e7c',s>0?'#9c4937':'#4b8591']);
     supply(-5.3*s,14*s,2.84,2.86,2.14,false);
     supply(3.89*s,17.92*s,1.88,2.12,1.14,true);
-    supply(8.82*s,9.36*s,2.44,2.22,1.91,false);
-    supply(13*s,0,2.6,3.6,1.89,true);
   }
+  // Staging cover on the approach from the south quay.
+  freight(19,-15,6,3,[sea]);
+  freight(13.5,-6.6,6,3.2,[amber]);
+  freight(-19.6,-6,4.35,7.2,['#335e7c','#4b8591']);
+  supply(-8.82,-9.36,2.44,2.22,1.91,false);
+  supply(-13,0,2.6,3.6,1.89,true);
+  supply(13,-.78,2.6,3.6,1.89,true);
   supply(0,0,3.6,2.99,2.16,false);
+
+  // West court: a reefer stack, a low crosswall and a freestanding power unit.
+  // Teams can swing wide behind the unit or cut through from the crane rails.
+  freight(-19,15.82,6,3,[red,'#b74427']);
+  freight(-12.9,6.3,5.5,3.1,[sea]);
+  supply(-12.12,19.01,2.48,2.38,1.93,false);
+  {
+    const x=-19.08,z=8.05,w=2.24,d=3.12,h=2.27;
+    solid(x,z,w,d,h);
+    box(x,h/2,z,w,h,d,'#465b63',4);
+    box(x,1.14,z,w+.02,1.64,d+.02,'#e4ad43',4);
+    box(x,2.18,z,w+.1,.162,d+.1,dark);
+    for(let i=0;i<4;i++) {
+      const f=face(x,z,w,d,i), l=f.span;
+      f.panel(0,1.22,l-.47,1.15,'#293943',.032,4);
+      if(i%2){
+        for(let k=0;k<8;k++) f.panel(0,.719+k*.14,l-.64,.057,'#859595',.058);
+        for(let k=-1;k<=1;k+=2) f.part(k*(l/2-.157),1.144,.111,1.9,.095,steel,.034);
+      }else{
+        f.panel(-.34,1.287,.63,.54,'#87a5a9',.046);
+        f.panel(-.34,1.287,.54,.472,'#244051',.067);
+        for(let k=0;k<3;k++) f.panel(.166+k*.188,1.45,.107,.116,k===1?'#82eee8':'#ffce61',.06,5);
+        f.panel(.369,1.085,.508,.09,ivory,.056);
+      }
+      hazard(f,0,.192,l,.144,.034);
+    }
+    // Two exhaust risers, with a manifold and protective caps.
+    for(const k of [-1,1]){
+      box(x-.66,2.926,z+k*.981,.196,1.43,.2,steel,4);
+      box(x-.66,3.472,z+k*.981,.29,.12,.28,'#b1b8ae');
+      box(x-.66,3.679,z+k*.981,.347,.085,.324,dark);
+      box(x-.47,2.404,z+k*.981,.69,.31,.52,'#829490',4);
+    }
+    box(x+.26,2.565,z,.717,.638,2.726,'#516269',2);
+    box(x+.26,2.887,z,.78,.092,2.823,light);
+  }
+
+  // East loading bay: open on three sides with a sheltered back route.
+  // The cantilever is high enough for jumping players to cross underneath.
+  freight(19.71,6,4.58,7.2,['#335e7c','#9c4937']);
+  supply(15.85,3.63,3.14,1.85,2.24,false);
+  supply(17.51,15.46,2.06,2.49,1.19,true);
+  {
+    const x=8.74,z=8.28,w=2.13,d=3.35,h=5.26;
+    solid(x,z,w,d,h);
+    box(x,1.014,z,w,2.028,d,'#acb7b3',1);
+    box(x,3.625,z,w,3.232,d,'#276d7f',2);
+    box(x,2.021,z,w+.08,.255,d+.08,dark,4);
+    for(let i=0;i<4;i++){
+      const f=face(x,z,w,d,i),l=f.span;
+      hazard(f,0,1.803,l,.233,.021);
+      for(const s of [-1,1])f.part(s*(l/2-.11),3.7,.148,3.254,.093,'#84b4b1',.025);
+      f.panel(0,3.817,l-.564,1.299,'#204352',.03,4);
+      for(let k=0;k<4;k++)f.panel(0,3.384+k*.265,l-.69,.091,'#729598',.05);
+    }
+    const roofX=13.265,roofZ=8.141;
+    flat(roofX+2.56,roofZ+1.72,10.48,5.28,shade,.014,3);
+    box(roofX,5.316,roofZ,10.48,.173,5.28,'#425f6d',4);
+    for(let i=0;i<8;i++){
+      const a=8.68+i*1.308;
+      box(a,5.184,roofZ,.138,.25,5.33,'#8eaaab',4);
+      if(i%2)box(a,5.035,roofZ,.176,.065,2.128,'#fff0c1',5);
+    }
+    for(const s of [-1,1]){
+      const v=roofZ+2.573*s;
+      box(roofX,5.307,v,10.57,.435,.169,'#197781',4);
+      box(roofX,5.53,v,10.619,.061,.202,'#8dd0c9');
+      box(roofX,5.083,v,10.532,.096,.194,dark);
+      const f=face(roofX,roofZ,10.478,5.352,s===1?0:2);
+      for(let i=-1;i<=1;i+=2) {
+        f.panel(i*3.94,5.305,1.512,.106,'#fff5b4',.024,5);
+        f.panel(i*2.365,5.305,1.213,.106,'#a5e3d4',.024,5);
+      }
+      beam([x+.91,3.775,z+s*1.21],[x+2.66,5.157,z+s*1.21],.205,.228,'#c3cdbf');
+    }
+  }
 
   // Rail-mounted bridge crane above the central crossroads.
   for(const s of [-1,1]) {
@@ -237,12 +315,12 @@ window.buildPort = function buildPort(geo) {
       box(x,9.84,j*2.835,2.871,.075,.089,paint);
     }
     box(x,9.395,0,3.03,1.416,3.33,amber,4);
-    flat(x+4.57,3.27,2.6,4.2,shade,.015,3);
+    flat(x+4.57/sx,3.27/sz,2.6,4.2,shade,.015,3);
   }
   box(0,9.58,0,22.58,1.49,2.49,amber,4);
   box(0,8.82,0,22.79,.196,2.67,'#8f4229');
   box(0,10.38,0,22.9,.184,2.57,'#ffb644');
-  flat(5.675,3.79,22.77,2.74,shade,.015,3);
+  flat(5.675/sx,3.79/sz,22.77,2.74,shade,.015,3);
   for(const s of [-1,1]) {
     const f=face(0,0,22.58,2.49,s>0?0:2);
     f.panel(0,9.574,3.47,1.423,'#233b47');
@@ -323,8 +401,8 @@ window.buildPort = function buildPort(geo) {
     b(16.1,6.24,0,2.77,.49,2.66,paint);
   }
   for(const s of [-1,1]) {
-    shipToShore(-23*s,-36*s,s,1.09);
-    shipToShore(38*s,-8*s,s,.941);
+    shipToShore(-23*s,-36*s,s,1.24);
+    shipToShore(38*s,-8*s,s,1.085);
     for(const k of [-1,1]) {
       for(let i=0;i<3;i++){
         const col=[blue,'#a3492e',sea,'#627e83','#bc6536'][Math.floor(random()*5)];
@@ -349,7 +427,7 @@ window.buildPort = function buildPort(geo) {
   const n=72;
   const peaks=Array.from({length:n},(_,i)=>{
     const a=2*Math.PI*i/n, r=69+random()*9;
-    return [Math.sin(a)*r,11+random()*7+Math.sin(a*7)*4,Math.cos(a)*r];
+    return [Math.sin(a)*r,13+random()*9+Math.sin(a*7)*5,Math.cos(a)*r];
   });
   const mix=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
   for(let i=0;i<n;i++){
@@ -372,5 +450,5 @@ window.buildPort = function buildPort(geo) {
       quad(b,g,m,m,'#435d72',5);
     }
   }
-  return {walls,spawns};
+  return {walls,spawns,sites,width,depth};
 };

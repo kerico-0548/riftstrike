@@ -8,8 +8,8 @@
     const x=src[i+3],y=src[i+4],z=src[i+5],t=src[i+6];
     if(t===5)return rgba(src[i]*255,src[i+1]*255,src[i+2]*255);
     const d=max(0,(y-.6*(x*cr-z*sr)-.4*(x*sr+z*cr))*.811107);
-    return rgba(src[i]*255*(.69+.52*d+.07*y),src[i+1]*255*(.75+.425*d+.07*y),
-      src[i+2]*255*(.84+.3*d+.07*y), t || 255);
+    return rgba(src[i]*255*(.655+.56*d+.055*y),src[i+1]*255*(.721+.455*d+.055*y),
+      src[i+2]*255*(.826+.306*d+.055*y), t);
   }
   function compile(mesh,dynamic=false) {
     const src=mesh.buf, n=src.length/60, pos=[], ids=new Map();
@@ -29,13 +29,12 @@
     mesh.buf=null;
     return {p:new Float32Array(pos),faces,materials};
   }
-  window.cpuArena=(canvas,map,mesh,Mesh,name='port')=>{
+  window.cpuArena=(canvas,map,mesh,Mesh,name='port',atlas=new Uint8Array(262144))=>{
     const ctx=canvas.getContext('2d',{alpha:false}), actorsCache=new Map();
     const [fogR,fogG,fogB]=name==='port'?[219,228,241]:[247,225,199];
     const noise=new Float32Array(65536),ribs=new Float32Array(256);
-    let seed=8731;
-    for(let i=0;i<noise.length;i++)noise[i]=(seed=seed*16807%2147483647)/2147483647-.5;
-    for(let i=0;i<256;i++)ribs[i]=.086*sin(i*Math.PI/128)-.09*smooth((sin(i*Math.PI/128+1.9)-.7)/.24);
+    for(let i=0;i<noise.length;i++)noise[i]=atlas[i*4]/255-.5;
+    for(let i=0;i<256;i++)ribs[i]=.10*sin(i*Math.PI/128)-.12*smooth((sin(i*Math.PI/128+1.9)-.7)/.24);
     let level=compile(mesh), w=0,h=0,img,colors,depth;
     let size=max(level.p.length/3,4096)+4;
     let px,py,inv,tx,ty,tz,mask;
@@ -110,42 +109,63 @@
         }
       }
     }
+    // Bilinear sampling for the slower-varying cloud and contact layers.
+    function sample(u,v,ch){
+      const x=Math.floor(u), y=Math.floor(v), a=u-x, b=v-y;
+      const l=(x&255)*4+ch,r=((x+1)&255)*4+ch,t=(y&255)*1024,d=((y+1)&255)*1024;
+      return ((atlas[t+l]*(1-a)+atlas[t+r]*a)*(1-b)+(atlas[d+l]*(1-a)+atlas[d+r]*a)*b)/255;
+    }
     function finish(){
       const zx=ca/scale,zz=sa/scale;
       for(let y=0,index=0;y<h;y++) {
         const up=(cy-y)/scale, fy=up*cp+sp, f=cp-up*sp;
-        const haze=smooth(fy/Math.sqrt(1+up*up)/.68);
-        const sky=rgba(fogR+(32-fogR)*haze,fogG+(122-fogG)*haze,fogB+(199-fogB)*haze);
         const fx=sa*f-cx*zx,fz=-ca*f-cx*zz;
         for(let x=0;x<w;x++,index++) {
           const q=depth[index];
-          if(q===0){colors[index]=sky;continue;}
+          if(q===0){
+            const u=fx+x*zx,v=fz+x*zz,l=1/Math.sqrt(u*u+v*v+fy*fy);
+            const h=fy*l,k=47.36*l/max(.11,h+.14);
+            const cloud=.79*smooth((sample(u*k-.5,v*k-.5,2)-.495)*4)*smooth(h/.31);
+            const haze=smooth(h/.77);
+            const s=max(0,(-.64*u+.72*fy-.54*v)*l*.90566),s2=s*s,s4=s2*s2,s8=s4*s4;
+            const sun=86*s8*s+132*smooth((s-.988)/.012)+255*smooth((s-.9992)/.0004);
+            colors[index]=rgba((fogR+(23-fogR)*haze)*(1-cloud)+255*cloud+sun,
+              (fogG+(108-fogG)*haze)*(1-cloud)+251*cloud+.78*sun,
+              (fogB+(192-fogB)*haze)*(1-cloud)+241*cloud+.53*sun);
+            continue;
+          }
           const col=colors[index], t=col>>>24;
-          if(t===255 && q>=.2)continue;
-          const d=1/q, mist=.83*smooth((d-5)/107);
-          let light=1;
-          if(t!==255 && d<40){
+          if(t===255 && q>=1/3)continue;
+          const d=1/q, mist=.83*smooth((d-3)/98);
+          let light=1,shadow=0;
+          if(t!==255){
             // Reconstruct world coordinates for the surface selected by depth.
             const X=eye.x+(fx+x*zx)*d,Z=eye.z+(fz+x*zz)*d,Y=eye.y+fy*d;
-            const floor=Math.abs(Y)<.06,u=floor?X:X+Z,v=floor?Z:Y;
-            const n=noise[((u*65)&255)+(((v*65)&255)<<8)];
-            const m=noise[((u*9)&255)+(((v*9)&255)<<8)];
-            if(t===2)light+=ribs[(u*855.62)&255]+n*.043+m*.11;
-            else if(t===3)light+=n*.25+m*.11;
-            else {
-              const s=t===1?3:1.5;
-              const seam=Math.abs(u-Math.round(u/s)*s)<.013||Math.abs(v-Math.round(v/s)*s)<.013;
-              light+=n*(t===1?.12:.061)+m*.085-(seam?.087:0);
+            if(Y<1.65 && Math.abs(X)<39 && Math.abs(Z)<39)
+              shadow=sample(X*3.2+127.5,Z*3.2+127.5,1)*(1-smooth((Y-.02)/1.63));
+            if(t>0 && d<40){
+              const floor=Math.abs(Y)<.06,u=floor?X:X+Z,v=floor?Z:Y;
+              const fade=min(1,1.18-d*.029);
+              const n=noise[((u*65)&255)+(((v*65)&255)<<8)]*fade;
+              const m=noise[((u*9)&255)+(((v*9)&255)<<8)];
+              if(t===2)light+=ribs[(u*855.62)&255]*fade+n*.043+m*.11;
+              else if(t===3)light+=n*.147+m*.09;
+              else {
+                const s=t===1?3:1.5;
+                const seam=Math.abs(u-Math.round(u/s)*s)<.013||Math.abs(v-Math.round(v/s)*s)<.013;
+                light+=n*(t===1 ? .088 : .061)+m*.074-(seam ? .087*fade : 0);
+              }
             }
           }
           light*=1-mist;
-          colors[index]=rgba((col&255)*light+fogR*mist,((col>>8)&255)*light+fogG*mist,
-            ((col>>16)&255)*light+fogB*mist);
+          colors[index]=rgba((col&255)*light*(1-shadow)+fogR*mist,((col>>8)&255)*light*(1-.915*shadow)+fogG*mist,
+            ((col>>16)&255)*light*(1-.77*shadow)+fogB*mist);
         }
       }
       ctx.putImageData(img,0,0);
     }
-    function render(camera,actors){
+    const objects=Mesh.movingObjects(actorsCache,m=>compile(m,true),draw);
+    function render(camera,actors,bomb=null){
       if(!canvas.width||!canvas.height||!level)return;
       if(w!==canvas.width||h!==canvas.height){
         w=canvas.width;h=canvas.height;
@@ -155,16 +175,7 @@
       eye=camera;cp=cos(eye.pitch);sp=sin(eye.pitch);ca=cos(eye.yaw);sa=sin(eye.yaw);
       scale=h*.5/Math.tan(eye.fov*.5);
       depth.fill(0);draw(level);
-      for(const actor of actors){
-        if((actor.x-eye.x)*sa-(actor.z-eye.z)*ca < -2)continue;
-        const stride=Math.round(actor.stride*3),fire=actor.flash>0;
-        const key=[actor.team,actor.slot,stride,fire].join('/');
-        if(!actorsCache.has(key)){
-          const m=new Mesh();soldier(m,actor.team,stride/3,fire,actor.slot);
-          actorsCache.set(key,compile(m,true));
-        }
-        draw(actorsCache.get(key),actor.x,actor.y||0,actor.z,actor.yaw);
-      }
+      objects(camera,actors,bomb);
       finish();
     }
     function dispose(){

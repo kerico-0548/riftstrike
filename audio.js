@@ -10,7 +10,11 @@
     rifle:  [.47, 197, 73, .81, .21, .061],
     smg:    [.29, 258, 93, .61, .14, .043],
     sniper: [.92, 161, 52, .98, .28, .34],
-    pistol: [.36, 276, 84, .72, .18, .088]
+    pistol: [.36, 276, 84, .72, .18, .088],
+    shotgun:[.755, 134, 49, .92, .33, .316],
+    lmg:    [.334, 172, 65, .73, .19, .046],
+    dmr:    [.605, 248, 88, .85, .26, .084],
+    heavy:  [.51, 185, 57, .88, .23, .102]
   };
   function make(name, duration, compose) {
     const buf = audio.createBuffer(1, Math.ceil(duration * rate), rate);
@@ -57,6 +61,57 @@
   function bake() {
     for (const [name, [len, high, low, power, echo, bolt]] of Object.entries(guns)) {
       make(name, len, (noise, note, latch) => {
+        if (name === 'shotgun') {
+          // Rolling low report, then the two strokes of the pump.
+          noise(0, .076, 1.41, 8930, 340);
+          noise(.003, .29, 2.56, 2330, 132);
+          noise(.009, .59, 3.04, 641, 45, .012);
+          note(.003, .35, .9, high, low);
+          note(.006, .26, .47, 284, 115);
+          noise(.068, .57, 1.4, 1010, 165);
+          noise(bolt, .196, .76, 4240, 445, .046);
+          latch(bolt + .07, .89, 918);
+          noise(bolt + .17, .157, .51, 3740, 510, .03);
+          latch(bolt + .226, .80, 687);
+          return;
+        }
+        if (name === 'lmg') {
+          // A short, percussive burst leaves space for the belt and bolt clicks.
+          noise(0, .042, 1.53, 6730, 482);
+          noise(.002, .092, 2.36, 2360, 147);
+          note(.001, .139, .83, high, low, .0007);
+          note(.003, .11, .46, 347, 152);
+          noise(.009, .31, 2.1, 770, 106);
+          latch(bolt, .57, 752);
+          note(.067, .079, .097, 2130, 1985);
+          return;
+        }
+        if (name === 'dmr') {
+          // A bright double crack with a narrow reflective tail.
+          noise(0, .022, 1.72, 11100, 1150);
+          noise(.008, .076, 1.52, 6070, 362);
+          noise(.002, .255, 1.99, 1750, 90);
+          note(.001, .198, .81, high, low, .0007);
+          note(.004, .099, .32, 588, 227);
+          noise(.046, .42, .94, 2570, 426);
+          noise(.125, .471, 1.02, 1280, 178);
+          latch(bolt, .41, 1435);
+          note(.121, .213, .067, 3060, 2892);
+          return;
+        }
+        if (name === 'heavy') {
+          // Low impact, sharp slide return and a hint of ringing steel.
+          noise(0, .052, 1.5, 9740, 558);
+          noise(.001, .167, 2.47, 3230, 247);
+          noise(.006, .416, 2.54, 561, 50);
+          note(.001, .259, .97, high, low, .0008);
+          note(.003, .228, .64, 409, 126);
+          latch(.023, .51, 1460);
+          latch(bolt, .63, 847);
+          note(bolt + .008, .14, .09, 1750, 1659);
+          noise(.091, .403, .81, 947, 113);
+          return;
+        }
         noise(0, .033, 1.25, 10400, 380);
         noise(.002, len * .37, 1.85, 2910, 160);
         noise(.004, len * .8, 2.45, 644, 54);
@@ -113,11 +168,46 @@
       t(.037, .215, .22, 1320);
     });
     make('click', .092, (n, t) => { n(0, .032, .21, 6800, 1600); t(0, .062, .20, 940, 636); });
+    make('case', .53, (n, t, l) => {
+      l(0, .47, 914); l(.077, .38, 1240);
+      n(.117, .374, .67, 3570, 504, .087);
+      t(.157, .25, .20, 174, 88);
+      t(.203, .29, .146, 1046.5); t(.241, .264, .086, 1568);
+    });
+    make('action', .064, (n, t) => { n(0, .033, .115, 4250, 870); t(0, .051, .10, 634, 372); });
+    make('pickup', .29, (n, t, l) => {
+      l(0, .30, 810);
+      t(.028, .14, .14, 392, 523.25); t(.095, .19, .145, 659.25, 784);
+    });
+    make('planted', .47, (n, t, l) => {
+      l(0, .48, 620);
+      for (const at of [.046, .186, .326]) {
+        t(at, .135, .215, 1120, 1100, .003);
+        t(at, .118, .067, 1650);
+      }
+    });
+    make('tick', .105, (n, t) => t(0, .10, .145, 1100, 1100, .003));
+    make('blast', 1.94, (n, t) => {
+      // Separate crack, low pressure wave, rumbling reflections and settling debris.
+      n(0, .095, 1.31, 9050, 1050);
+      n(.006, .42, 2.26, 2450, 166);
+      t(.004, .64, .83, 163, 43, .004);
+      t(.027, .49, .43, 254, 113, .012);
+      n(.012, 1.22, 4.65, 413, 36, .042);
+      n(.118, 1.78, 4.74, 195, 32, .073);
+      n(.212, 1.3, 1.17, 1190, 104, .046);
+      for (let i = 0; i < 13; i++) {
+        const at = .17 + i * .078 + Math.random() * .065;
+        n(at, .158, .32 / (1 + i * .34), 4910, 931);
+      }
+    });
     make('shield', .55, (n, t) => {
       n(0, .55, .81, 2070, 807, .063);
       t(0, .41, .18, 164, 659, .019); t(.06, .46, .10, 348, 988, .025);
     });
     const motifs = {
+      upgrade: [.078, 392, 587.33, 783.99, 1174.66, 1567.98],
+      defused: [.094, 523.25, 659.25, 784, 1046.5],
       buy:   [.074, 784, 1175, 1568],
       kill:  [.076, 587, 880],
       start: [.105, 293.66, 440, 587.33],
@@ -213,5 +303,5 @@
     }
     emit(name, name === 'click' ? .65 : .81);
   }
-  window.Sfx = {init, volume, shot, step, play};
+  window.Sfx = {init, volume, shot, step, play, get context(){return audio}, get output(){return master}};
 })();

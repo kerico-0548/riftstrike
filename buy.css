@@ -1,0 +1,61 @@
+.extras,.shopExtras{display:flex;gap:.6em}
+.extras{position:absolute;top:3.4vh;right:var(--safe);font-size:clamp(11px,1.05vw,20px)}
+.caseLink,.upgradeLink{border:1px solid #d2e6f045;background:linear-gradient(115deg,#1e2836f0,#0a121deb);border-radius:3px;padding:.75em 1em;min-height:36px;gap:.5em;box-shadow:0 .4em 1.2em #06152042}
+.caseLink i{color:#ffc063}.upgradeLink i{color:#72defb}
+.shopExtras{margin-left:auto;font-size:.95em}
+.shopExtras button{box-shadow:none}
+#categories{max-width:unset}
+#sort,#weaponFilter{max-width:14vw;min-width:0;text-overflow:ellipsis}
+.favGuns{display:grid;grid-template-columns:repeat(3,1fr);gap:.62em}
+.favGuns .ghost{display:grid;justify-items:center;grid-template-columns:1fr;gap:.25em}
+.favGuns small{color:#c5d1dc}.favGuns .sample{width:100%;height:clamp(24px,11vh,105px)}
+#panel.buyPanel{width:min(94vw,1120px,184vh);height:min(90vh,690px);padding:min(2.4vh,24px);display:flex;flex-direction:column;max-height:none;overflow:visible;font-size:clamp(11px,min(1.45vw,2.7vh),20px);box-shadow:0 2em 8em #0008,inset 0 2px #f0f6ff22}
+.buyPanel h2{position:absolute;margin:0;font-size:1.56em;line-height:2em;height:1.8em;top:2.15vh}
+.buyTitle{height:3em;display:flex;justify-content:space-between;align-items:center;margin:0 0 1.55vh 10em;color:#bfceda}
+.buyTitle b{border:1px solid #75dbc250;background:#112f2c;color:#95f7cc;border-radius:3px;font-size:1.22em;padding:.42em .89em}
+.buyGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:min(1.6vh,14px);flex:1;min-height:0}
+.buyGrid button{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);border:1px solid #9ebac54d;background:radial-gradient(ellipse at 40% 60%,#3b4c5e9c,transparent 75%),linear-gradient(145deg,#2a3746,#131c27);padding:min(1.65vh,1.1em);border-radius:3px;gap:.23em;text-align:left;overflow:hidden;min-height:0}
+.buyGrid button.selected{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot);background:radial-gradient(ellipse at 35% 30%,#ff944336,transparent 68%),linear-gradient(125deg,#3b231b,#201d1b)}
+.buyGrid button:disabled{opacity:.5}
+.buyGrid button:disabled .buyBottom b{color:#ff9e84}
+.buyGrid .sample{height:100%;min-height:0;width:100%;padding:.2em 0}
+.buyGrid .sample svg,.favGuns svg{width:100%;height:100%}
+.buyTop,.buyBottom,.buyBottom span{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+.buyTop b{font-size:1.13em}
+.buyTop span{color:#c0cedb;font-size:.82em;text-overflow:ellipsis;overflow:hidden}
+.buyBottom span{color:#a9bacb;font-size:.89em}.buyBottom span i{width:1em;height:1em}
+.buyBottom b{color:#9cecc9}
+.buyGrid button.selected .buyBottom b{color:#ffac68}
+.favStar{position:absolute;left:6%;top:24%;color:#ffcc59;font-size:1em;text-shadow:0 2px 2px #121314}
+.buyFoot{display:flex;align-items:center;gap:.65em;padding-top:2vh}
+.buyFoot button{height:clamp(35px,8.8vh,64px);min-height:0;min-width:15%}
+#buyKit{margin-left:auto;margin-right:auto;color:#c0cdd9;font-size:.94em}
+#deploy{min-width:24%;font-size:1.21em}
+@media(max-width:940px),(max-height:530px){
+ .filters{gap:.45em;font-size:.93em}
+ .filters button,.filters select{padding:.55em .66em;min-height:34px}
+ .shopExtras{gap:.38em}.shopExtras button{gap:.35em}
+ #categories{gap:.37em}
+ .extras{font-size:max(11px,1.44vw);top:3vh}
+ #panel.buyPanel{width:min(94vw,193vh);height:94vh;font-size:clamp(10.5px,min(1.51vw,3.1vh),15px)}
+ .buyTop span{font-size:.78em}
+ .buyGrid button{padding:1.5vh 1.04vw}
+ .favGuns .ghost{padding:.5em}
+ .favGuns .sample{height:10vh}
+}
+@media(max-width:745px){
+ .shopExtras i:not(.coin){display:none}
+ .buyTitle{font-size:.9em}.buyFoot .ghost{font-size:.92em}
+ .filters{font-size:.91em}
+ .filters button,.filters select{padding:.5em}
+ #panel .row{gap:.5em}
+ .row #goUp,.row #sell{padding:.78em .62em}
+ #action{font-size:1em;padding:.85em .58em}
+}
+@media(max-width:610px){
+ .filters{font-size:10px}.filters button,.filters select{padding:.5em .38em}
+ .buyTitle span,#buyKit{font-size:.84em}
+ .buyTop span{font-size:.71em}
+ .extras button{padding:.5em}
+}
+@media(min-height:790px){.buyPanel h2{top:24px}}

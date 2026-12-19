@@ -172,3 +172,38 @@ nav{gap:.45vw}nav button{font-size:.94em;gap:.43em}
 @media(min-aspect-ratio:23/10) and (max-height:390px){.control{width:min(43vw,95vh);font-size:min(1.48vw,3.05vh)}.mode span{font-size:max(10px,1.08em)}.mode{height:6.7em}.choice button{height:max(36px,3.4em)}#play{font-size:1.55em}.identity{margin-bottom:0}}
 @media(max-width:750px) and (orientation:landscape){.tile .flag{font-size:.7em}}
 
+
+/* Bomb objective, loadout and touch actions. */
+.mode.mission{grid-column:1/-1;flex-direction:row;justify-content:flex-start;height:3.95em;padding:0 1.4em;gap:.95em}
+.mode.mission i{font-size:1.39em}
+.mode.mission small{margin-left:auto}
+.mode:not(.mission){height:6.95em}
+.control{gap:calc(1.11*var(--unit))}
+.identity{margin-bottom:calc(1.34*var(--unit))}
+#battle #use,#battle #pass{position:absolute;bottom:max(17%,calc(55px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);min-height:clamp(43px,7vh,68px);background:#0b1525df;box-shadow:0 2px 10px #030b1538;border:1px solid #edba64b0;border-radius:4px;padding:.63em 1.25em;line-height:1.15;color:#ffe5a8;font-size:clamp(12px,1.78vh,18px);white-space:nowrap}
+#battle #use{background:linear-gradient(90deg,#9a5010f0 var(--pct,0%),#141d2bf7 var(--pct,0%));border:2px solid #ffac46;min-width:min(29vw,300px);color:white}
+#battle #use i{color:#ffe396;font-size:1.45em}
+#battle #use span{display:grid;gap:3px}
+#battle #use small{font-size:.86em;font-family:Arial,sans-serif;color:#ffdfa8}
+#battle #pass{font-size:clamp(11px,1.6vh,17px)}
+#battle #use:active,#battle #pass:active{border-color:white}
+#battle #pass[hidden],#battle #use[hidden]{display:none}
+@media(max-height:550px),(max-width:920px){
+ .control{gap:1.54vh}.identity{margin-bottom:.35vh}
+ .mode:not(.mission){height:6.05em}.mode:not(.mission) i{font-size:1.33em}
+ .mode.mission{height:max(38px,3.7em);gap:.71em;padding:0 1.2em}
+ .mode.mission span{font-size:1.17em}.mode.mission small{font-size:max(10px,.87em)}
+ #team{gap:.4em;padding:0 .7em}#teamname{font-size:.95em}
+ .modes{gap:1.46vh}
+}
+@media (max-height:360px) or (min-aspect-ratio:5/2){
+ .mode:not(.mission){height:5.8em}.identity{margin:0}.edition{display:none}
+ .mode.mission{height:max(36px,3.45em)}
+ .choice button{height:3.54em;min-height:34px}#play{min-height:2.54em;height:2.54em}
+}
+@media (max-height:300px){
+ .mode:not(.mission){height:5em}.mode:not(.mission) i{display:none}
+ #battle #pass,#battle #use{bottom:21%}
+}
+@media (max-width:710px){#team>i:last-child{display:none}.mode.mission small{font-size:9px}}
+

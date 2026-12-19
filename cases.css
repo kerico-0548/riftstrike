@@ -1,0 +1,60 @@
+#panel.cr-panel{width:min(1020px,93vw);padding:clamp(14px,3.8vh,34px);font-size:clamp(13px,1.22vw,17px)}
+.cr-panel h2{padding-right:2.4em}
+.cr-money{display:inline-flex;align-items:center;color:var(--gold);gap:.33em;white-space:nowrap;letter-spacing:0}
+.cr-panel h2 .cr-money{margin-left:auto;font-size:.7em}
+.cr-grid,.cr-loot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8em}
+.cr-art{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 5px #02070f99)}
+.cr-pack,.cr-slot{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.5em;position:relative;overflow:hidden;padding:1.55em .62em 1.18em;border:1px solid var(--line);border-bottom:3px solid var(--cr);border-radius:var(--r);background:radial-gradient(ellipse at 50% 30%,var(--aura),transparent 82%),#0c1521}
+.cr-pack:before,.cr-stage:before,.cr-win:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(130deg,transparent 0 7px,#fff 7px 8px);opacity:.038;pointer-events:none}
+.cr-pack b{font-size:1.23em}
+.cr-pack:hover,.cr-pack:focus-visible{border-color:var(--cr)}
+.cr-note{font-size:1em;line-height:1.35;margin:.95em 0 0}
+.cr-loot{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cr-slot{--aura:var(--tone);--cr:var(--rarity);gap:.22em;padding:.6em .38em .8em;min-width:0;text-align:center}
+.cr-slot>span{font-size:.87em;color:var(--muted)}
+.cr-slot strong{font-size:.95em;line-height:1.2}
+.cr-info{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:.88em}
+.cr-info b{color:var(--rarity)}
+.cr-slot .sample{width:100%;height:clamp(55px,14vh,130px)}
+.cr-actions{justify-content:center}
+.cr-actions .primary,.cr-actions .ghost{min-height:44px;font-size:1.03em;padding:.78em .85em}
+.cr-actions .primary .cr-money{color:inherit}
+.cr-stage,.cr-win{position:relative;display:flex;align-items:center;justify-content:center;height:clamp(139px,34vh,300px);overflow:hidden;background:radial-gradient(ellipse at center,var(--aura),transparent 73%),#0e1823}
+.cr-stage .cr-art{height:80%;animation:cr-unseal .81s ease-in-out forwards}
+.cr-stage:after{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse,#fff 1%,var(--cr) 23%,transparent 70%);animation:cr-pop .79s ease-out forwards}
+.cr-win{--aura:var(--tone);border-bottom:3px solid var(--rarity);gap:4%}
+.cr-win .sample{width:47%;height:88%;animation:cr-zoom .42s cubic-bezier(.15,.82,.22,1.22) both}
+.cr-win>div:last-child{width:44%}
+.cr-win small{color:var(--rarity);font-size:1em}
+.cr-win h3{margin:.35em 0 .65em;line-height:1.15;font-size:1.5em}
+@keyframes cr-unseal{0%{transform:scale(.75)}30%,50%{transform:rotate(-4deg)}40%,60%{transform:rotate(4deg)}75%{transform:scale(.87)}100%{transform:scale(1.3);opacity:0}}
+@keyframes cr-pop{0%,68%{opacity:0;transform:scale(.15)}94%,100%{opacity:1;transform:scale(1.5)}}
+@keyframes cr-zoom{0%{transform:scale(.35) rotate(-17deg);opacity:0}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.cr-win .sample{animation:none}}
+@media(max-width:920px),(max-height:520px){
+  #panel.cr-panel{width:94vw;padding:clamp(10px,3.5vh,17px);font-size:13px}
+  .cr-panel h2{font-size:1.35em;margin-bottom:.6em}
+  .cr-panel #close{top:0;right:.12em}
+  .cr-grid,.cr-loot{gap:.42em}
+  .cr-pack{padding:1em .3em .85em}
+  .cr-pack b{font-size:1.12em}
+  .cr-pack .cr-art{height:min(25vh,140px)}
+  .cr-slot{padding:.52em .28em;justify-content:flex-start}
+  .cr-slot .sample{height:16vh}
+  .cr-slot strong{font-size:.91em}
+  .cr-info{font-size:.87em}
+  .cr-note{margin-top:.7em}
+  .cr-actions{gap:.55em}
+  .cr-actions .primary,.cr-actions .ghost{min-height:40px;padding:.65em .5em;font-size:1em}
+}
+@media(max-width:620px){
+  .cr-loot{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cr-slot{display:grid;grid-template-columns:43% 1fr;grid-template-rows:auto auto 1fr;padding:.26em}
+  .cr-slot .sample{grid-area:1/1/4/2;height:13vh}
+  .cr-info{font-size:10px}
+  .cr-slot strong{font-size:10px}
+  .cr-pack b{font-size:1em}
+  .cr-note{font-size:12px}
+  .cr-actions{gap:.35em}
+  .cr-actions .primary,.cr-actions .ghost{padding:.5em .4em;font-size:12px}
+}

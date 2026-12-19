@@ -1,0 +1,128 @@
+// In-game credits only. Each percentage shown in the preview is also used in the draw.
+(() => {
+  'use strict';
+  const crates = [
+    ['Волна',   '#35ccff',  250, 'pistol31 lmg15 dmr28 smg17 smg22 sniper3',      [33,26,20,14,4,3]],
+    ['Токсин',  '#a6ee32',  550, 'sniper10 rifle36 shotgun6 knife28 smg6 gloves6', [18,19,19,16,16,12]],
+    ['Пульсар', '#bf7aff', 1000, 'sniper2 rifle16 heavy2 knife17 smg11 rifle11',   [32,25,24,12,5,2]],
+    ['Магма',   '#ff523b', 1800, 'pistol23 shotgun18 smg18 rifle18 gloves23 knife38',[22,18,19,21,13,7]],
+    ['Империя', '#ffbc38', 3000, 'smg9 rifle9 knife9 lmg9 sniper9 knife27',         [19,19,20,21,15,6]]
+  ].map(([name,color,price,list,odds],i)=>({name,color,price,ids:list.split(' '),odds,i}));
+  const substitutes={lmg15:'smg5',dmr28:'sniper18',shotgun6:'pistol27',heavy2:'smg26',shotgun18:'smg21',lmg9:'pistol9'};
+  const prizes=c=>c.ids.map(id=>byID[id] || byID[substitutes[id]]);
+  const sigils=[
+    'M-19 2Q-3 -18 13 -9Q-2 -8 0 1Q3 10 18 2Q11 16 -3 12Q-13 9 -10 1L-19 8Z',
+    'M0 -16L7 -5L-7 -5Z M-4 0L-11 12H-22L-13 -4Z M4 0L11 12H22L13 -4Z M0 4L6 14H-6Z',
+    'M0 -17L4 -5L19 0L4 5L0 17L-4 5L-19 0L-4 -5Z',
+    'M-2 -17Q1 -10 -10 -3L-10 -9Q-24 7 -5 15Q-10 9 2 0L1 8L6 6Q10 10 6 15Q20 9 13 -7L9 -2Q8 -13 -2 -17Z',
+    'M-19 -9L-8 -2L0 -14L8 -2L19 -9L13 7H-13ZM-13 10H13V14H-13Z'
+  ];
+  function renderCase({i,color}){
+    const ref='cr'+i,fill=id=>'url(#'+ref+id+')';
+    const ramp=(id,stops,xy='x2="0" y2="1"')=>`<linearGradient id="${ref+id}" ${xy}>${stops.map(([offset,s])=>`<stop offset="${offset}%" stop-color="${s}"/>`).join('')}</linearGradient>`;
+    const repeat=(xs,draw)=>xs.map(draw).join('');
+    return `<svg viewBox="0 0 240 165" class="cr-art" aria-hidden="true"><defs>
+      ${ramp('front',[[0,'#161e2d'],[19,color],[53,'#17202b'],[93,color],[100,'#111a22']])}
+      ${ramp('top',[[0,'#eaf6ff'],[17,color],[61,'#162334'],[85,color],[100,'#2d4056']],'x2="1" y2=".43"')}
+      ${ramp('iron',[[0,'#96a5b4'],[9,'#35424e'],[16,'#192634'],[34,'#343c46'],[36,'#050910'],[50,'#2d3e4e'],[89,'#131d29'],[95,'#414d59'],[100,'#080e13']])}
+      ${ramp('lock',[[0,'#d7e4f2'],[7,'#738796'],[37,'#1e2b38'],[48,'#8796a2'],[89,'#273445'],[100,'#4e6378']])}
+      </defs>
+      <g transform="translate(0 10) skewY(-3)" stroke-linejoin="round">
+      <path d="M12 47L36 22H215L229 34V118L210 144H18L10 135Z" fill="#060911" stroke="#030914" stroke-width="5"/>
+      <path d="M195 49L227 31V118L200 143Z" fill="${color}" opacity=".28"/>
+      <path d="M12 46L37 21H216L228 32L201 56Z" fill="${fill('top')}" stroke="#c1ccdc"/>
+      <path d="M55 39L67 26H184L171 39Z" fill="#0c121c" opacity=".8"/>
+      <path d="M83 35L92 17L100 13H144L150 18V34" stroke="#080f18" stroke-width="10" fill="none"/>
+      <path d="M81 33L90 15L99 9H144L152 16V31" stroke="#8595a3" stroke-width="2.5" fill="none"/>
+      <path d="M98 14H141" stroke="${fill('top')}" stroke-width="7"/>
+      <rect x="11" y="46" width="191" height="96" rx="6" fill="${color}"/>
+      <rect x="11" y="46" width="191" height="96" rx="6" fill="${fill('front')}" opacity=".58"/>
+      <path d="M15 61H199M15 130H199M15 86H199M15 94H199" stroke="#0a1018" stroke-opacity=".55" stroke-width="4"/>
+      <path d="M13 46H198L226 25M13 83H199L228 60" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
+      <path d="M14 79H199L228 55V64L199 88H13Z" fill="#080d16"/>
+      ${repeat([13,177],x=>`<path d="M${x} 49l24 -26h23l-24 26z" fill="#1b2634" stroke="#96a7b3"/><rect x="${x}" y="45" width="23" height="101" rx="4" fill="${fill('iron')}" stroke="#090e18" stroke-width="3"/><rect x="${x+6}" y="96" width="11" height="32" fill="#0c121a" rx="3"/>${repeat([55,72,135],y=>`<circle cx="${x+11}" cy="${y}" r="3" fill="#09121d" stroke="#687686"/>`)}`)}
+      ${repeat([45,145],x=>`<rect x="${x}" y="51" width="24" height="81" rx="5" fill="#111a24" stroke="#030810" stroke-width="3"/><rect x="${x+3}" y="59" width="18" height="46" rx="3" fill="${fill('lock')}"/><path d="M${x+5} 65h14v10h-14Z" fill="#0b121d"/><path d="M${x+5} 112h14v7h-14Z" fill="${color}"/><path d="M${x+6} 114h12" stroke="white"/>`)}
+      <path d="M76 78L88 67H125L137 78V106L125 118H88L76 106Z" fill="#0b131e" stroke="#182432" stroke-width="6"/>
+      <path d="M77 79L89 68H124L136 79V105L124 117H89L77 105Z" fill="none" stroke="${color}" stroke-width="2"/>
+      <path d="${sigils[i]}" transform="translate(107,93)" fill="${color}"/>
+      ${repeat([0,1,2,3,4],n=>`<path d="M${82+n*11} 136l5 -9h6l-5 9Z" fill="#101620"/>`)}
+      <path d="M208 52L220 42V111L208 127Z" fill="${fill('iron')}" stroke="#101822" stroke-width="4"/>
+      <path d="M208 61L219 52M208 69L219 60" stroke="${color}" stroke-width="4"/>
+      </g></svg>`;
+  }
+  const money=n=>`<span class="cr-money">${coin}${fmt(n)}</span>`;
+  const title=n=>n+money(data.coins);
+  const update=()=>{save();refresh();if(tab!=='lobby')listShop(true)};
+  const style=c=>`--cr:${c.color};--aura:${c.color}44`;
+  function showCases(){
+    modal(title('Кейсы'),`<div class="cr-grid">${crates.map(c=>`
+      <button class="cr-pack" style="${style(c)}" data-crate="${c.i}">
+      ${renderCase(c)}<b>${c.name}</b>${money(c.price)}
+      </button>`).join('')}</div>
+      <p class="cr-note">Выбери кейс, чтобы увидеть скины и шансы. За повтор вернётся 80% цены скина на рынке.</p>`,true);
+    $('panel').classList.add('cr-panel');
+    $('panel').querySelectorAll('[data-crate]').forEach(b=>b.onclick=()=>preview(crates[+b.dataset.crate]));
+  }
+  function openButton(c,again=false){
+    return `<button id="cr-open" class="primary" ${data.coins<c.price?'disabled':''}>${data.coins<c.price?'Не хватает':again?'Ещё раз':'Открыть'} ${money(data.coins<c.price?c.price-data.coins:c.price)}</button>`;
+  }
+  function preview(c){
+    modal(title('Кейс «'+c.name+'»'),`
+      <div class="cr-loot">${prizes(c).map((o,k)=>`
+        <div class="cr-slot" style="${tone(o)}">
+          <div class="cr-info"><b>${c.odds[k]}%</b>${money(o.price)}</div>
+          <div class="sample">${thumb(o)}</div>
+          <span>${nameOf(o.type)}</span><strong>${o.name}</strong>
+        </div>`).join('')}</div>
+      <p class="cr-note">Внутри один случайный скин. За повтор вернётся 80% его цены на рынке.</p>
+      <div class="row cr-actions"><button class="ghost" id="cr-back">Все кейсы</button>${openButton(c)}</div>`,true);
+    $('panel').classList.add('cr-panel');
+    $('cr-back').onclick=showCases;
+    $('cr-open').onclick=()=>open(c);
+  }
+  function draw(c){
+    let roll=Math.random()*100;
+    const index=c.odds.findIndex(p=>(roll-=p)<0);
+    return prizes(c)[index];
+  }
+  function open(c){
+    if(data.coins<c.price)return;
+    Sfx.play('case');
+    const prize=draw(c), duplicate=data.owned.includes(prize.id),refund=Math.floor(prize.price*.8);
+    data.coins-=c.price;
+    if(duplicate)data.coins+=refund;
+    else data.owned.push(prize.id);
+    update();
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){result(c,prize,duplicate,refund);return}
+    modal('Кейс «'+c.name+'»',`<div class="cr-stage" id="cr-stage" style="${style(c)}">${renderCase(c)}</div>`,true,false);
+    $('panel').classList.add('cr-panel');
+    const stage=$('cr-stage');
+    setTimeout(()=>{if(stage.isConnected)result(c,prize,duplicate,refund)},790);
+  }
+  function result(c,o,duplicate,refund){
+    const active=()=>data.eq[o.type]===o.id;
+    const upgrade=o.price>0&&o.id!=='rifle1'&&typeof window.showUpgrade==='function';
+    modal(title(duplicate?'Повтор':'В инвентаре'),`
+      <div class="cr-win" style="${tone(o)}">
+        <div class="sample">${thumb(o)}</div>
+        <div><small>${rarities[o.rarity]}</small><h3>${nameOf(o.type)} · ${o.name}</h3>
+        ${duplicate?'Начислено +'+money(refund):'Цена на рынке '+money(o.price)}</div>
+      </div>
+      <div class="row cr-actions">
+        <button class="ghost" id="cr-back">К кейсу</button>
+        <button class="ghost" id="cr-wear" ${active()?'disabled':''}>${active()?'Надето':'Надеть'}</button>
+        ${upgrade?'<button class="ghost" id="cr-up">Апгрейд</button>':''}
+        ${openButton(c,true)}
+      </div>`,true);
+    $('panel').classList.add('cr-panel');
+    Sfx.play('buy');
+    $('cr-back').onclick=()=>preview(c);
+    $('cr-open').onclick=()=>open(c);
+    if(upgrade)$('cr-up').onclick=()=>window.showUpgrade(o.id);
+    $('cr-wear').onclick=()=>{
+      equip(o);
+      update();$('cr-wear').disabled=true;$('cr-wear').textContent='Надето';
+    };
+  }
+  window.showCases=showCases;
+})();

@@ -12,7 +12,10 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="lobby.webp" as="image">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="buy.css?v=3">
+<link rel="stylesheet" href="cases.css?v=3">
+<link rel="stylesheet" href="upgrade.css?v=3">
 </head>
 <body>
 <div id="menu">
@@ -52,6 +55,7 @@
    </svg></h1>
   </div>
   <div class="modes">
+    <button class="mode mission" data-mode="2"><i data-i="case"></i><span>Закладка бомбы</span><small>5 × 5 <em></em> До 3 побед</small></button>
     <button class="mode active" data-mode="0"><i data-i="cross"></i><span>Командный бой</span><small>5 × 5 <em></em> До 30 убийств</small></button>
     <button class="mode" data-mode="1"><i data-i="rank"></i><span>Соревновательный</span><small>5 × 5 <em></em> До 3 побед</small></button>
   </div>
@@ -61,10 +65,16 @@
   </div>
   <button class="primary" id="play"><i data-i="play"></i>Играть</button>
  </div>
- <button id="kit" title="Выбрать оружие"></button>
+ <div class="extras">
+   <button class="caseLink" data-cases><i data-i="chest"></i>Кейсы</button>
+   <button class="upgradeLink" data-upgrade-open><i data-i="up"></i>Апгрейд</button>
+ </div>
+ <button id="kit" title="Избранное оружие"></button>
 </section>
 <section id="shop" hidden>
  <div class="filters"><div id="categories"></div>
+ <select id="weaponFilter" aria-label="Модель оружия" hidden></select>
+ <div class="shopExtras"><button class="caseLink" data-cases><i data-i="chest"></i>Кейсы</button><button class="upgradeLink" data-upgrade-open><i data-i="up"></i>Апгрейд</button></div>
  <select id="sort" aria-label="Сортировка"><option value="popular">Подборка</option><option value="up">Сначала дешевле</option><option value="down">Сначала дороже</option><option value="rare">По редкости</option></select></div>
  <div class="grid" id="items"></div>
 </section>
@@ -81,13 +91,16 @@
   <button id="reload" aria-label="Перезарядить"><i data-i="reload"></i></button>
  </div>
  <div id="slots"></div>
+ <button id="use" hidden><i data-i="case"></i><span></span></button>
+ <button id="pass" hidden>Передать боту</button>
  <div id="watch" hidden><button id="follow">Наблюдать</button><button id="fast">Ускорить ×2</button></div>
 </main>
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
 <div id="toast" hidden></div>
 <div id="rotate"><img src="mark.svg" alt=""><i data-i="rotate"></i><b>Поверни телефон</b><span>Игра работает горизонтально</span><button class="primary" id="turn">На весь экран</button></div>
-<script src="audio.js"></script><script src="arsenal.js"></script>
-<script src="port.js"></script><script src="canyon.js"></script><script src="soldier.js"></script>
-<script src="renderer.js"></script><script src="cpu.js"></script><script src="sim.js"></script>
-<script src="menu.js"></script><script src="game.js"></script>
+<script src="audio.js?v=3"></script><script src="arsenal.js?v=3"></script>
+<script src="port.js?v=3"></script><script src="canyon.js?v=3"></script><script src="soldier.js?v=3"></script>
+<script src="renderer.js?v=3"></script><script src="cpu.js?v=3"></script><script src="objective.js?v=3"></script><script src="sim.js?v=3"></script>
+<script src="menu.js?v=3"></script><script src="radio.js?v=3"></script><script src="buy.js?v=3"></script>
+<script src="cases.js?v=3"></script><script src="upgrade.js?v=3"></script><script src="game.js?v=3"></script>
 </body></html>

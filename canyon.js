@@ -1,31 +1,34 @@
 // Cañon Radio Observatory. Geometry and collision brushes share coordinates.
 window.buildCanyon = function buildCanyon(geo) {
   const walls = [], spawns = [[], []], pi = Math.PI;
+  const width=56, depth=68, sx=width/44, sz=depth/54;
+  const sites=[{id:'A',x:-18,z:9,r:3.7},{id:'B',x:18,z:12,r:3.7}];
   const stucco = '#ecd2a2', lime = '#f9e3b9', fired = '#c66943', ochre = '#d99054';
   const ink = '#263743', steel = '#50616a', bronze = '#815444', sand = '#dbb889';
   const blue = '#188587', pale = '#5ab6af', gold = '#ffae27', white = '#fff2d6';
   const shade = '#ab8d78', dark = '#876e5d';
   let side = 1, seed = 193;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const point = ([x,y,z]) => [x * side,y,z * side];
+  // Convert all horizontal dimensions to world metres; preserve cover heights.
+  const point = ([x,y,z]) => [x * side * sx,y,z * side * sz];
   const q = (a,b,c,d,col,tex=0) => geo.quad(point(a),point(b),point(c),point(d),col,tex);
   const b = (x,y,z,w,h,d,col,tex=0,yaw=0,pitch=0,roll=0) =>
-    geo.box(x*side,y,z*side,w,h,d,col,yaw+(side===1?0:pi),pitch,roll,tex);
+    geo.box(x*side*sx,y,z*side*sz,w*sx,h,d*sz,col,yaw+(side===1?0:pi),pitch,roll,tex);
   function flat(x,z,w,d,col,y=.007,tex=0) {
     const l=x-w/2, r=x+w/2, f=z-d/2, a=z+d/2;
     q([l,y,f],[l,y,a],[r,y,a],[r,y,f],col,tex);
   }
   function beam([x,y,z],[X,Y,Z],w,col) {
-    const dx=X-x,dy=Y-y,dz=Z-z;
-    b((x+X)/2,(y+Y)/2,(z+Z)/2,w,w,Math.hypot(dx,dy,dz)+.015,col,0,
-      Math.atan2(dx,dz),-Math.atan2(dy,Math.hypot(dx,dz)));
+    const dx=(X-x)*side*sx,dy=Y-y,dz=(Z-z)*side*sz;
+    geo.box((x+X)*side*sx/2,(y+Y)/2,(z+Z)*side*sz/2,w*1.1,w*1.1,Math.hypot(dx,dy,dz)+.015,
+      col,Math.atan2(dx,dz),-Math.atan2(dy,Math.hypot(dx,dz)),0);
   }
   function collision(x,z,w,d,h) {
-    walls.push({x:x*side,z:z*side,w,d,h});
+    walls.push({x:x*side*sx,z:z*side*sz,w:w*sx,d:d*sz,h});
   }
   function shadow(x,z,w,d,h) {
     const l=x-w/2,r=x+w/2,f=z-d/2,a=z+d/2;
-    const u=h*.6*side,v=h*.4*side,y=.015;
+    const u=h*.6*side/sx,v=h*.4*side/sz,y=.015;
     const X=side===1?r:l, Z=side===1?a:f;
     q([l,y,Z],[l+u,y,Z+v],[r+u,y,Z+v],[r,y,Z],shade,1);
     q([X,y,f],[X,y,a],[X+u,y,a+v],[X+u,y,f+v],shade,1);
@@ -197,12 +200,12 @@ window.buildCanyon = function buildCanyon(geo) {
     b(4.29,5.66,z,2.9,.85,1.75,steel,4);
     vent(4.29,5.7,z+.89,2.39);
     antenna(5.58,5.27,z-.99,3.8);
-    wire([5.58,7.1,z-.99],[11.56,6.39,13.89],1.28);
+    wire([5.58,7.1,z-.99],[11.56,6.39,side===1?14.8:13.89],1.28);
     wire([-6.73,5.85,z+1.34],[-11.12,5.39,15.1],.76);
     for(const x of [3.56,4.09]) b(x,2.98,z+2.01,.062,5.55,.079,steel);
     for(let i=0;i<15;i++) b(3.82,.38+i*.36,z+2.027,.61,.063,.071,gold);
     // Cast the crosspiece onto the sand beyond the opening.
-    const dx=3.04*side,dz=2.04*side;
+    const dx=3.04*side/sx,dz=2.04*side/sz;
     flat(dx,z+dz,5.02,3.76,shade,.015,1);
   }
   function lab(x,z,w,d,h,col) {
@@ -251,6 +254,91 @@ window.buildCanyon = function buildCanyon(geo) {
     cactus(x+w*.17,h*.98,z+d*.12,1.83,-.44);
     mesa(x-w*.16,h*.96,z-.07,w*.23,d*.22,h*.28,true);
   }
+  // The western generator court has a tall shield and two narrow approaches.
+  // A low instrument case gives the defender partial cover towards mid.
+  function generatorCourt() {
+    const x=-14.41,z=2.98;
+    solid(x,z,3.15,2.06,2.85,ink,4);
+    b(x,1.43,z,3.21,2.43,2.11,'#eb8627',4);
+    b(x,2.63,z,3.29,.21,2.15,steel);
+    b(x,.27,z,3.24,.12,2.16,gold);
+    for (const k of [-1,1]) {
+      const e=x+1.53*k;
+      b(e,1.45,z,.17,2.83,2.18,ink);
+      b(e,3,z,.21,.36,.23,steel);
+      b(e,3.24,z,.19,.15,.19,'#ff401d',5);
+      for (let i=-1;i<=1;i++) {
+        const u=x+.93*i,f=z+1.065*k;
+        b(u,1.54,f,.79,1.72,.09,'#f3a229',4);
+        b(u,1.77,f+.064*k,.59,.79,.048,ink);
+        for(let j=0;j<4;j++) b(u,1.52+j*.152,f+.095*k,.55,.049,.043,steel);
+        b(u,.95,f+.065*k,.25,.088,.055,white,5);
+      }
+    }
+    const t=-15.82;
+    b(t,3.89,z,.118,2.14,.118,steel);
+    b(t,4.76,z,.15,.13,.91,ink);
+    b(-18.91,3.11,6.73,.11,1.29,.11,steel);
+    b(-18.91,3.59,6.73,.1,.11,.86,ink);
+    for(const k of [-1,1]) {
+      wire([t,4.83,z+k*.32],[-16.4+k*.34,5.25,10.55],1.19);
+      wire([t,4.83,z+k*.32],[-18.91,3.59,6.73+k*.33],.46);
+    }
+    crate(-9.93,8.05,1.82,1.57,1.12,'#e29836');
+    b(-13.95,4.6,10.45,5.95,.38,.16,'#ea872d');
+    for(let i=0;i<5;i++){
+      const u=-16.25+1.15*i;
+      b(u,2.66,10.24,.12,1.54,.5,bronze);
+      beam([u,3.19,10.44],[u,3.92,9.73],.088,ink);
+    }
+    b(-13.95,3.95,10.13,5.32,.11,.99,gold);
+    b(-13.95,3.82,9.69,5.31,.16,.11,ink);
+  }
+  // The eastern coolant plant has a wide opening from the canyon and a
+  // return lane behind the water tower, beneath a striped sun sail.
+  function coolantCourt() {
+    const x=18.55,z=8.6;
+    solid(x,z,2.67,3.18,3.01,stucco,1);
+    b(x,.49,z,2.73,.79,3.24,blue,2);
+    b(x,2.97,z,2.94,.26,3.39,ink,4);
+    b(x,3.14,z,2.94,.11,3.39,pale);
+    for(const k of [-1,1]) {
+      b(x-1.383,1.94,z+k*.77,.09,1.56,1.27,'#34797d',2);
+      b(x-1.48,1.97,z+k*.74,.099,.23,.081,white);
+      b(x+1.1*k,1.57,z+.14,.12,2.9,3.26,steel);
+    }
+    vent(x,1.98,z+1.6,1.56);
+    const at=(i,y,r=1.179)=>[x+r*Math.cos(i*pi/7),y,z+r*Math.sin(i*pi/7)];
+    for(let i=0;i<14;i++){
+      const j=i+1;
+      q(at(i,3.23),at(i,5.59),at(j,5.59),at(j,3.23),i%2?'#b3cfcd':'#ceded5',4);
+      q(at(i,5.59),at(i,5.91,.37),at(j,5.91,.37),at(j,5.59),steel);
+      for(const h of [3.39,4.41,5.27]) q(at(i,h,1.2),at(i,h+.17,1.2),at(j,h+.17,1.2),at(j,h,1.2),blue);
+      q(at(i,5.92,.38),[x,5.92,z],[x,5.92,z],at(j,5.92,.38),ink);
+    }
+    b(x,6.16,z,.1,.61,.1,steel);
+    b(x,6.49,z,.13,.14,.13,'#ff6442',5);
+    const sail=(u,v)=>[10.97+6.46*u+.37*v,4.56+.31*v-.58*Math.sin(u*pi)+.14*v*u,12.58-v*(5.83-1.68*u)];
+    const cast=(u,v)=>{
+      const [x,y,z]=sail(u,v);
+      return [x+.6*y/sx,.013,z+.4*y/sz];
+    };
+    for(let i=0;i<10;i++){
+      const u=i/10,U=(i+1)/10;
+      q(cast(u,0),cast(u,1),cast(U,1),cast(U,0),'#b89f86',1);
+      for(let j=0;j<2;j++){
+        const v=j*.5,V=v+.5;
+        q(sail(u,v),sail(u,V),sail(U,V),sail(U,v),i%3===0?white:'#22a8a6');
+      }
+      beam(sail(u,1),sail(U,1),.061,ink);
+    }
+    beam(sail(0,1),[10.14,4.75,3.51],.077,steel);
+    beam([10.14,4.22,3.51],[10.14,4.75,3.51],.11,steel);
+    beam(sail(1,1),[18.34,4.9,z],.081,steel);
+    beam(sail(1,0),[16.39,4.37,12.69],.094,ink);
+    crate(9.6,8,2.41,1.96,2.29,blue);
+    crate(19.72,13.8,1.98,2.1,1.22,'#76b6b5');
+  }
   function perimeter() {
     // Hangar at the rear of each spawn.
     solid(0,27,44,1,4.2,stucco);
@@ -298,7 +386,7 @@ window.buildCanyon = function buildCanyon(geo) {
   b(0,1.25,0,6.41,1.51,2.44,blue,2);
   for(side of [1,-1]){
     const team=side===1?0:1;
-    spawns[team]=[[0,24],[-5,23.5],[5,23.5],[-11,24],[11,24]].map(([x,z])=>({x:x*side,z:z*side}));
+    spawns[team]=[[0,24],[-5,23.5],[5,23.5],[-11,24],[11,24]].map(([x,z])=>({x:x*side*sx,z:z*side*sz}));
     perimeter();
     b(0,1.41,1.597,5.72,1.51,.107,ink);
     for(let i=-2;i<=2;i++) {
@@ -308,15 +396,22 @@ window.buildCanyon = function buildCanyon(geo) {
     // Split the central lane into high-risk and sheltered routes.
     observatory();
     lab(-13.95,14.12,6.18,7.14,5.24,fired);
-    lab(13.71,13.89,5.8,4.57,4.35,stucco);
+    lab(13.71,side===1?14.8:13.89,5.8,side===1?4.42:4.57,4.35,stucco);
     lab(8.82,0,3.74,7.54,4.21,ochre);
     outcrop(14.86,3.78,4.81,3.55,3.18);
     outcrop(-19.99,7.51,3.01,4.03,2.6);
     outcrop(19.45,19.65,4.16,4.57,3.79);
-    crate(-6.48,19.89,2.5,2.21,2.22,blue);
-    crate(7.21,18.43,2.93,2.25,1.18,ochre);
     crate(-3.51,7.46,2.54,2.14,2.36,ochre);
-    crate(11.13,8,2.78,1.96,2.29,blue);
+    if(side===1){
+      crate(-5.93,18.72,2.65,2.21,2.22,blue);
+      crate(6.39,17.87,3.18,2.91,2.29,ochre);
+      generatorCourt();
+      coolantCourt();
+    }else{
+      crate(-6.48,19.89,2.5,2.21,2.22,blue);
+      crate(7.21,18.43,2.93,2.25,1.18,ochre);
+      crate(11.13,8,2.78,1.96,2.29,blue);
+    }
     crate(-15.53,22.58,2.41,2.66,1.12,ochre);
     // Paint on the central approach, kept low for proper occlusion by shadows.
     for(const k of [-1,1]){
@@ -332,5 +427,5 @@ window.buildCanyon = function buildCanyon(geo) {
       flat(k*(4.9+i*3.48),21.54,2.35,.078,'#f8db9c',.009);
     }
   }
-  return {walls,spawns};
+  return {walls,spawns,sites,width,depth};
 };
