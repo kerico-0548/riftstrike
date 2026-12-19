@@ -88,13 +88,13 @@
         observer?.disconnect();
         const type=$('upType').value,match=odds[$('upOdds')?.value],query=normalize($('upFind').value);
         const rows=list.filter(o=>(!type||o.type===type)&&(!match||match(threshold(src,o)))&&
-          (!query||normalize(title(o)).includes(query)));
+          (!query||normalize((o.collection||'')+title(o)).includes(query)));
         if($('upOrder').value==='desc')rows.reverse();
         $('upCount').textContent=rows.length===list.length?String(list.length):rows.length+' из '+list.length;
         // All matches have a fixed-size button immediately. Defer only the detailed SVGs.
         grid.innerHTML=rows.map(o=>`
-            <button data-upgrade="${o.id}" class="up-item ${o===chosen?'picked':''}" style="${tone(o)}">
-              <span>${nameOf(o.type)}</span>
+            <button data-upgrade="${o.id}" class="up-item ${o===chosen?'picked':''}${o.skin.neymris?' neymris':''}" style="${tone(o)}">
+              <span>${nameOf(o.type)}${o.collection?' · '+o.collection:''}</span>
               <div class="sample"></div>
               <strong>${o.name}</strong>
               <span class="up-meta">${worth(o)}${isSource?

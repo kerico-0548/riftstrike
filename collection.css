@@ -1,0 +1,64 @@
+/* Neymris uses the same gold and blue facets as the inlaid weapon emblems. */
+.filter[data-cat=neymris]{
+  color:#ffdd89;gap:.58em;border-color:#ffc4588c;
+  background:linear-gradient(112deg,#57422b66,#242736 70%),#131d29;
+}
+.filter[data-cat=neymris].selected{
+  color:#241d16;border-color:#ffedab;
+  background:linear-gradient(116deg,#ffe9a4,#f6ae45 90%);
+  box-shadow:inset 0 0 0 1px #fff3b38a;
+}
+.filter[data-cat=neymris]::before,.tile.neymris .flag::before{
+  content:"";width:.69em;height:.69em;transform:rotate(45deg);
+  border:1px solid currentColor;box-shadow:inset 0 0 0 2px #1c2633;
+  background:linear-gradient(135deg,#afffff,#37ceff 55%,#0a6896);
+}
+.tile.neymris,.display.neymris,.up-item.neymris{
+  background:
+    linear-gradient(132deg,transparent 71%,#eac56c23 71.2%,transparent 71.7%,transparent 75%,#ffd77714 75.1%,transparent 91%),
+    radial-gradient(ellipse at 48% 39%,#21577d,#122438 57%,#0a1728);
+}
+.tile.neymris,.display.neymris{
+  border-color:#eaaa495e;border-bottom-color:var(--rarity);
+}
+.tile.neymris::after,.display.neymris::after{
+  content:"";position:absolute;inset:auto 0 0 auto;width:2.55em;height:.4em;
+  background:linear-gradient(110deg,transparent 0 8%,#ffdc87 8% 18%,transparent 18% 26%,#ffdc87 26%);
+}
+.tile.neymris .flag{
+  display:flex;align-items:center;gap:.54em;letter-spacing:.045em;
+  border:1px solid #ffdc875e;background:#081424c9;
+}
+.tile.neymris small{color:#d8e6f4}
+.tile.neymris .sample svg,.display.neymris svg{
+  filter:drop-shadow(0 5px 4px #010811aa) drop-shadow(0 0 6px #33caff36);
+}
+.up-item.neymris>span:first-child{
+  color:var(--rarity);font-size:.84em;text-overflow:ellipsis;overflow:hidden;
+}
+.ny-empty{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:1em;padding:12vh 0;text-align:center;color:#d4ddeb;
+}
+.ny-empty button{color:var(--gold);border-color:#ffda7c80}
+#sort,#weaponFilter{max-width:15vw}
+@media(max-width:900px){
+  .filters{gap:.42em}
+  .filters button,.filters select{min-height:36px;padding:.45em .54em}
+}
+@media(max-width:790px){
+  /* The buttons retain their accessible labels when showing icons only. */
+  .filters .shopExtras button{width:36px;min-width:36px;gap:0;font-size:0}
+  .filters .shopExtras i:not(.coin){display:inline-flex;font-size:15px}
+}
+@media(max-width:625px){
+  .filter[data-cat=neymris]::before{display:none}
+  .filters button,.filters select{padding:.44em .38em}
+  #shop{padding-inline:max(1.5vw,env(safe-area-inset-left)) max(1.5vw,env(safe-area-inset-right))}
+}
+@media(max-width:535px){
+  .filters{flex-wrap:wrap;gap:.22em;padding:.35em 0}
+  #categories{flex:1}
+  .filters #sort,.filters #weaponFilter{max-width:27vw}
+  .filters .shopExtras{order:1}
+}

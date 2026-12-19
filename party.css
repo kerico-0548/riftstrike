@@ -49,3 +49,13 @@
   .du-sides button,.du-tools button{font-size:11px!important;white-space:normal}
   .du-panel h2{flex-wrap:wrap}
 }
+
+#du-p2p{flex:.51}#du-direct{flex:1}
+@media(max-width:820px){#du-p2p,#du-direct,#du-friends{font-size:11px;padding-inline:.38em}}
+@media(max-width:635px){#du-p2p,#du-direct,#du-friends{font-size:10px;white-space:normal}}
+.du-bottom{display:flex;align-items:center;gap:1em;margin-top:var(--du-gap)}
+.du-bottom .du-note{margin-top:0}
+.du-fixed{display:flex;align-items:center;gap:.45em;white-space:nowrap;cursor:pointer;padding:.46em 0;color:#e5edf5}
+#du-fixed{appearance:auto;accent-color:var(--hot);height:1.35em;width:1.35em}
+.du-col .du-tools:has(#du-reserve) button{padding-inline:.38em;font-size:.88em}
+@media(max-width:730px){.du-fixed,.du-col .du-tools:has(#du-reserve) button{font-size:10px}.du-bottom{gap:.65em}.du-bottom .du-note{font-size:11px}}

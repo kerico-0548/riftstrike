@@ -106,10 +106,10 @@
          this.waiting=!g.shopping&&g.guestWallet.shopping;
          if(ts-this.inputAt>380)this.halt();
       }else{
-         if(!this.waiting&&ts-this.last>=28){this.input(c);this.last=ts}
+         if(!this.waiting&&ts-this.last>=(this.room.slow?90:28)){this.input(c);this.last=ts}
          g.hit=Math.max(0,g.hit-delta);g.hurt=Math.max(0,g.hurt-delta);
          for(const b of g.people)if(b.netPos){
-           const f=Math.min(1,delta*32);b.x+=(b.netPos.x-b.x)*f;b.z+=(b.netPos.z-b.z)*f;
+           const f=Math.min(1,delta*(this.room.slow?17:32));b.x+=(b.netPos.x-b.x)*f;b.z+=(b.netPos.z-b.z)*f;
          }
       }
    }
@@ -117,7 +117,7 @@
       if(!this.host||this.closed)return;
       const g=this.g,b=g.remote,v=g.guestWallet,t=performance.now();
       const shop=v.shopping||g.shopping;
-      if(!force&&!g.finished&&(t-this.last<(shop?850:44)||this.room.buffered()>40000))return;
+      if(!force&&!g.finished&&(t-this.last<(shop?850:this.room.slow?90:44)||this.room.buffered()>40000))return;
       this.last=t;
       const q=g.ops?.bomb,id=x=>g.people.indexOf(x);
       const people=g.people.map(a=>[coord(a.x),coord(a.z),coord(a.y),ang(a.yaw),ang(a.pitch),a.hp,a.shield,

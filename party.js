@@ -42,6 +42,8 @@
     active=handle;
     const alias=read(baseKey+':tab',true);
     let uid=isID(alias)?alias:base;
+    const lan=window.LanRoom?.supported()===true, relay=window.RushRelay;
+    let tunnel=null,serverOnly=false;
     let peer=null,beacon=null,conn=null,online=false,direct=false,playing=false,mode='menu',loading=false;
     let code='',entry=isCode(invitation)?invitation:'',config=rules(data),other=null,host=false;
     let ready=false,revision=0,request='',timeout=0,peerTimer=0,roomTimer=0;
@@ -66,6 +68,7 @@
     function drop(){
       clearTimeout(timeout);
       const old=conn;conn=null;
+      const t=tunnel;tunnel=null;t?.close();
       try{old?.close()}catch{}
       if(direct){direct=false;window.Direct?.cancel()}
       request='';other=null;ready=false;
@@ -91,16 +94,17 @@
       if(!valid()||playing)return;
       const indicator=$('du-status');
       if(indicator){
-        indicator.textContent=direct?'Напрямую':online?(temp?'Временный ID ':'Мой ID ')+uid:(loading||peer)?'Подключение…':'Нет связи';
-        indicator.className=online||direct?'du-on':'';
+        indicator.textContent=lan?'Локальная сеть':tunnel?'Через сервер':direct?'Напрямую':online?(temp?'Временный ID ':'Мой ID ')+uid:(loading||peer)?'Подключаем друзей…':'Вход по коду';
+        indicator.className=online||direct||lan||tunnel?'du-on':'';
       }
-      for(const id of ['du-create','du-connect','du-invite'])if($(id))$(id).disabled=!online;
+      if($('du-p2p'))$('du-p2p').disabled=!online;
+      for(const p of profile){const call=$('du-call'+p.id);if(call)call.disabled=!online}
     }
     function button(id,text,primary=false){
       return '<button class="'+(primary?'primary':'ghost')+'" id="du-'+id+'">'+text+'</button>';
     }
     const click=(id,fn)=>{const b=$('du-'+id);if(b)b.onclick=fn};
-    const link=()=>location.origin+location.pathname+'?v=4#join='+code;
+    const link=()=>location.origin+location.pathname+'?v=5#join='+code;
     async function copy(value){
       try{await navigator.clipboard.writeText(value);notice('Скопировано')}
       catch{window.prompt('Скопируй приглашение',value)}
@@ -129,40 +133,44 @@
         <div class="du-grid">
           <div class="du-col">${banner()}${sides()}${button('create','Создать комнату',true)}</div>
           <div class="du-col">
-            <label for="du-code">Код комнаты или ID друга</label>
-            <div class="du-entry"><input id="du-code" type="text" inputmode="numeric" placeholder="6 или 8 цифр" autocomplete="off" maxlength="160" value="${entry}">${button('connect','Войти')}</div>
-            <div class="du-tools">${button('friends','Друзья · '+profile.length)}${button('direct','Напрямую')}</div>
+            <label for="du-code">${lan?'Код комнаты':'Код комнаты или ID друга'}</label>
+            <div class="du-entry"><input id="du-code" type="text" inputmode="numeric" placeholder="${lan?'6 цифр':'6 или 8 цифр'}" autocomplete="off" maxlength="160" value="${entry}">${button('connect','Войти')}</div>
+            <div class="du-tools">${button('friends','Друзья · '+profile.length)}${lan?'':button('p2p','P2P')+button('direct','Напрямую')}</div>
           </div>
         </div><div class="du-note" id="du-note" role="status"></div>`,'menu');
       sideClicks();
       const input=$('du-code');
       function sync(){
-        const value=input.value.trim().split('#join=').pop().replace(/\D/g,'').slice(0,8);
+        const value=input.value.trim().split('#join=').pop().replace(/\D/g,'').slice(0,lan?6:8);
         input.value=entry=value;
         $('du-connect').textContent=isID(entry)?'Добавить':'Войти';
         $('du-note').textContent=note||(isID(entry)?'Заявку получит игрок с открытым окном «Игра с другом».':
-          isCode(entry)?'Нажми «Войти», чтобы отправить запрос хозяину комнаты.':'6 цифр для входа в комнату, 8 цифр для заявки в друзья. Оба игрока должны быть в сети.');
+          isCode(entry)?'Нажми «Войти», чтобы отправить запрос хозяину комнаты.':lan?'Открой этот же адрес на втором телефоне и введи код из 6 цифр.':'6 цифр для комнаты, 8 для дружбы. Для входа по коду нужен интернет. P2P создаёт комнату с прямой связью.');
       }
       input.oninput=()=>{note='';sync()};
       input.onkeydown=e=>{if(e.key==='Enter')$('du-connect').click()};
       sync();status();
-      click('create',()=>create());
+      click('create',()=>connectRoom(true));
+      click('p2p',()=>create());
       click('friends',friendList);click('direct',manual);
       click('connect',()=>{
-        if(isCode(entry))dial(room+entry,'join');
+        if(isCode(entry)){
+          if(lan||relay?.route(entry)>=0)connectRoom(false);
+          else dial(room+entry,'join');
+        }
         else if(isID(entry)){
           if(entry===uid){notice('Это твой ID');return}
           if(friends().some(p=>p.id===entry)){friendList();return}
           dial(person+entry,'friend');
         }else notice('Код комнаты — 6 цифр. ID друга — 8 цифр.');
       });
-      if(!online&&!peer)register();
+      if(!lan&&!online&&!peer)register();
     }
     function friendList(){
       const rows=friends().map(p=>`<div class="du-friend">
         <span>${p.nick}<small>ID ${p.id}</small></span>${button('call'+p.id,'Позвать')}${button('del'+p.id,'Удалить')}</div>`).join('');
       panel('Друзья',`<div class="du-list">${rows||'<p>Здесь появятся принятые друзья. Введи ID игрока на предыдущем экране или добавь его в комнате.</p>'}</div>
-        <div class="du-line">${button('back','Назад')}<span>Для приглашения откройте «Игру с другом» на обоих устройствах.</span></div>`,'friends');
+        <div class="du-line">${button('back','Назад')}<span>${lan?'На локальном сервере используй код комнаты.':'Для приглашения откройте «Игру с другом» на обоих устройствах.'}</span></div>`,'friends');
       click('back',()=>{note='';menu()});
       for(const p of profile){
         click('call'+p.id,()=>dial(person+p.id,'invite'));
@@ -190,13 +198,7 @@
     function offline(p){
       if(!valid()||peer!==p)return;
       clearTimeout(peerTimer);online=false;peer=null;p?.destroy();
-      if(mode==='menu'){
-        note='Нет связи с сервером. Выбери «Напрямую» или повтори подключение.';
-        $('du-note').textContent=note;
-        $('du-create').textContent='Повторить подключение';
-        status();$('du-create').disabled=false;
-        click('create',()=>{note='';menu()});
-      }else status();
+      status();
     }
     async function register(attempt=0){
       if(loading)return;
@@ -224,9 +226,34 @@
         });
       }catch{loading=false;if(valid())offline(peer)}
     }
+    function connectRoom(asHost,index=0){
+      if(!valid()||tunnel||conn)return;
+      if(!lan&&(!relay||index>=relay.count)){
+        if(online&&asHost&&!serverOnly){create();return}
+        note='Сервер недоступен. Создай комнату заново или выбери «Напрямую».';menu();return;
+      }
+      host=asHost;note='';
+      code=asHost?(lan?digits(6):relay.newCode(index)):entry;
+      panel(asHost?'Создание комнаты':'Вход в комнату',
+        '<p>'+(lan?'Ищем комнату в локальной сети…':index?'Проверяем запасной сервер…':'Связываемся с сервером…')+'</p>'+button('back','Отмена'),'connecting');
+      click('back',()=>{drop();note='';menu()});
+      const api=lan?window.LanRoom:relay;
+      const current=()=>valid()&&tunnel===session;
+      let announced=false;
+      const session=tunnel=api.open({host,code,
+        onReady(){if(current()){announced=true;waiting()}},
+        onLink(c){if(!current()){c.close();return}attach(c,asHost?'room':'join')},
+        onFail(text){
+          if(!current())return;
+          tunnel=null;
+          if(!announced&&asHost&&!lan){connectRoom(true,index+1);return}
+          note=text;menu();
+        }
+      });
+    }
     function create(attempt=0){
       if(!online||beacon||!valid())return;
-      code=digits(6);
+      host=true;code=relay?.newCode(-1)||('9'+digits(5));
       panel('Создание комнаты',`<p>Получаем код…</p>${button('back','Отмена')}`,'create');
       click('back',cancelRoom);
       const b=beacon=new window.Peer(room+code,{secure:true});
@@ -243,13 +270,16 @@
       b.on('disconnected',()=>failed(false));
     }
     function cancelRoom(){
+      const t=tunnel;tunnel=null;t?.close();
       const b=beacon;beacon=null;clearTimeout(roomTimer);b?.destroy();note='';menu();
     }
     function waiting(){
-      panel('Комната',`<div class="du-grid"><div class="du-col">${banner()}${sides()}${button('back','Закрыть комнату')}</div>
+      panel('Комната',`<div class="du-grid"><div class="du-col">${banner()}${sides()}<div class="du-tools">${button('back','Закрыть комнату')}${tunnel&&!lan&&relay.route(code)===0?button('reserve','Сменить сервер'):''}</div></div>
         <div class="du-col du-center"><label>Код для входа</label><strong class="du-number" id="du-number">${code}</strong>
         <div class="du-tools">${button('copy','Код')}${button('link','Скопировать ссылку')}</div></div></div>
-        <div class="du-note">${note||'Ждём второго игрока. Не закрывай это окно.'}</div>`,'waiting');
+        <div class="du-bottom">${tunnel&&!lan?'<label class="du-fixed"><input type="checkbox" id="du-fixed" '+(serverOnly?'checked':'')+'>Только через сервер</label>':''}<div class="du-note">${note||(lan?'Локальная игра. ':tunnel?'Сервер подключён. ':'P2P. ')+'На втором телефоне введи код и нажми «Войти». Оставь это окно открытым.'}</div></div>`,'waiting');
+      if($('du-fixed'))$('du-fixed').onchange=e=>serverOnly=e.target.checked;
+      click('reserve',()=>{drop();connectRoom(true,1)});
       sideClicks();click('back',cancelRoom);click('copy',()=>copy(code));click('link',()=>copy(link()));
     }
     function incoming(c,kind,p){
@@ -260,7 +290,7 @@
       attach(c,kind);
     }
     function dial(target,kind){
-      if(!online){notice('Подожди подключения к сети');return}
+      if(!online){notice(lan?'Добавляй друзей внутри комнаты.':loading||peer?'Идёт подключение P2P. Попробуй ещё раз через пару секунд.':'P2P недоступен. Создай обычную комнату.');return}
       try{attach(peer.connect(target,{reliable:true,serialization:'binary'}),kind)}
       catch{leave('Не удалось связаться с игроком. Попробуй «Напрямую».')}
     }
@@ -273,7 +303,7 @@
       const incoming=kind==='user'||kind==='room';
       if(!direct)host=kind==='room'||kind==='invite';
       const current=()=>valid()&&conn===c;
-      const lost=()=>{if(current())leave('Соединение прервано. Проверь сеть или выбери «Напрямую».')};
+      const lost=()=>{if(current())leave('Связь прервалась или друг вышел. Создай комнату заново.')};
       function pendingUI(text){
         panel('Подключение',`<p>${text}</p>${button('back','Отмена')}`,'dial');
         click('back',()=>leave(''));
@@ -296,7 +326,7 @@
         if(!msg||msg.tag!==tag)return;
         if(msg.op==='busy'||msg.op==='decline'){leave(msg.op==='busy'?'Игрок сейчас занят.':'Игрок отклонил запрос.');return}
         if(msg.op==='hello'&&!other){
-          if(!isID(msg.id)||(!direct&&kind!=='join'&&c.peer!==person+msg.id)){lost();return}
+          if(!isID(msg.id)||(!direct&&!c.relay&&kind!=='join'&&c.peer!==person+msg.id)){lost();return}
           const allowed={room:['join'],user:['friend','invite'],join:['room'],friend:['user'],invite:['user'],direct:['direct']};
           if(!allowed[kind].includes(msg.kind)){lost();return}
           greet();clearTimeout(timeout);
@@ -312,7 +342,7 @@
               if(accepted||!current())return;
               accepted=msg.kind;
               if(add){storeFriend();send('added');pendingUI('Добавляем друга…');return}
-              if(host)setup();
+              if(host){if(!serverOnly)c.upgrade?.();setup()}
               else {send('accept');pendingUI('Ожидаем параметры матча…')}
             });
           }else pendingUI(other.nick+' · Ждём подтверждения игрока…');
@@ -383,7 +413,7 @@
       playing=true;clearTimeout(timeout);closePanel();
       const {map,mode,allyLevel,enemyLevel}=config;
       const api={
-        host,nick:other.nick,team:side(true),otherSide:side(false),map,mode,allyLevel,enemyLevel,
+        get slow(){return !!conn?.slow},host,nick:other.nick,team:side(true),otherSide:side(false),map,mode,allyLevel,enemyLevel,
         send:obj=>{if(conn?.open)conn.send(obj)},
         buffered:()=>conn?.dataChannel?.bufferedAmount||0,
         onData:fn=>{receive=fn;const frames=pending;pending=[];frames.forEach(fn)},

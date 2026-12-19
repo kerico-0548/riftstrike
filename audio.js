@@ -1,4 +1,4 @@
-// RIFTSTRIKE • short, synthesized mono samples. One voice per event, including echoes.
+// TemaRush • short, synthesized mono samples. One voice per event, including echoes.
 (() => {
   'use strict';
   const rate = 24000, tau = Math.PI * 2;
