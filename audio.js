@@ -1,0 +1,217 @@
+// RIFTSTRIKE • short, synthesized mono samples. One voice per event, including echoes.
+(() => {
+  'use strict';
+  const rate = 24000, tau = Math.PI * 2;
+  const samples = new Map(), voices = new Set();
+  let audio, master, level = .78, lastFar = -1, lastStep = -1, lastHit = -1;
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const guns = {
+    // Duration, initial and final body pitch, report, distant reflection, action delay
+    rifle:  [.47, 197, 73, .81, .21, .061],
+    smg:    [.29, 258, 93, .61, .14, .043],
+    sniper: [.92, 161, 52, .98, .28, .34],
+    pistol: [.36, 276, 84, .72, .18, .088]
+  };
+  function make(name, duration, compose) {
+    const buf = audio.createBuffer(1, Math.ceil(duration * rate), rate);
+    const data = buf.getChannelData(0);
+    // A one-pole high/low pair gives the material layers independent timbres.
+    function noise(start, length, gain, lowPass, highPass = 0, attack = .0008) {
+      const base = Math.round(start * rate);
+      const end = Math.min(data.length - base, Math.floor(length * rate));
+      const a = 1 - Math.exp(-tau * lowPass / rate), b = 1 - Math.exp(-tau * highPass / rate);
+      const drop = Math.exp(-6 / (length * rate)), rise = 1 / (attack * rate);
+      let low = 0, high = 0, env = gain;
+      for (let i = 0; i < end; i++) {
+        low += a * (Math.random() * 2 - 1 - low);
+        high += b * (low - high);
+        data[base + i] += (low - high) * env * Math.min(1, i * rise);
+        env *= drop;
+      }
+    }
+    function note(start, length, gain, from, to = from, attack = .002) {
+      const base = Math.round(start * rate);
+      const end = Math.min(data.length - base, Math.floor(length * rate));
+      const decay = Math.exp(-5 / (length * rate)), glide = decay * decay;
+      const rise = 1 / (attack * rate), pitch = tau / rate;
+      let p = 0, freq = from, env = gain;
+      for (let i = 0; i < end; i++) {
+        data[base + i] += Math.sin(p) * Math.min(1, i * rise) * env;
+        p += freq * pitch;
+        freq = to + (freq - to) * glide;
+        env *= decay;
+      }
+    }
+    function latch(t, g, f = 1260) {
+      noise(t, .048, g, 8100, 1300);
+      note(t, .031, g * .45, f, f * .71, .0005);
+      noise(t + .012, .073, g * .78, 2800, 580);
+      note(t + .013, .055, g * .29, f * .41, f * .19);
+    }
+    compose(noise, note, latch);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.tanh(data[i]) * Math.min(1, (data.length - i) / 160);
+    }
+    samples.set(name, buf);
+  }
+  function bake() {
+    for (const [name, [len, high, low, power, echo, bolt]] of Object.entries(guns)) {
+      make(name, len, (noise, note, latch) => {
+        noise(0, .033, 1.25, 10400, 380);
+        noise(.002, len * .37, 1.85, 2910, 160);
+        noise(.004, len * .8, 2.45, 644, 54);
+        note(.001, len * .48, .86, high, low, .001);
+        note(.003, len * .34, .44, high * 2.14, low * 1.87);
+        noise(.037, len * .76, .86, 1750, 217);
+        noise(.077, len * .81, 1.18, 852, 96);
+        latch(bolt, name === 'sniper' ? .74 : .37);
+        if (name === 'sniper') latch(bolt + .245, .65, 1030);
+      });
+      // Distant gunfire loses its sharp mechanical details and spreads in time.
+      make(name + '-far', len, (noise, note) => {
+        noise(0, .073, power, 4650, 530);
+        noise(.003, len * .68, 2.7 * power, 1190, 95);
+        note(.003, len * .47, .55, high, low + 9);
+        noise(.053, len * .81, echo * 6, 810, 85);
+      });
+    }
+    make('knife', .34, (n, t) => {
+      n(0, .27, 1.4, 1780, 170, .085);
+      n(.044, .26, .64, 6800, 860, .072);
+      t(.07, .16, .19, 488, 103, .023);
+    });
+    make('step', .23, (n, t) => {
+      n(0, .14, 1.67, 830, 64);
+      t(.003, .099, .36, 146, 66);
+      n(.024, .155, .39, 4420, 860, .009);
+      n(.075, .12, .53, 1610, 235);
+    });
+    make('jump', .29, (n, t) => {
+      n(0, .19, 1.2, 650, 63);
+      n(.026, .25, .48, 4800, 824, .016);
+      t(.002, .14, .24, 97, 158);
+    });
+    make('switch', .28, (n, t, l) => { n(0, .25, .59, 2030, 152, .04); l(.112, .55); });
+    make('reload', 1.22, (n, t, l) => {
+      l(.02, .62, 940); n(.117, .36, .34, 4330, 820, .05);
+      l(.25, .41, 1380); n(.44, .43, .69, 1710, 360, .081);
+      l(.68, .84, 750); t(.682, .148, .28, 240, 113);
+      l(.90, .53, 1490); l(1.034, .72, 1200);
+    });
+    make('hurt', .32, (n, t) => {
+      n(0, .16, .76, 1820, 102); n(.024, .28, 1.32, 427, 37);
+      t(0, .219, .52, 163, 47);
+    });
+    make('hit', .123, (n, t) => {
+      n(0, .055, .39, 8100, 1800);
+      t(0, .067, .28, 1520, 1030); t(.021, .082, .19, 2240, 1630);
+    });
+    make('head', .34, (n, t) => {
+      n(0, .089, .68, 9200, 1300);
+      t(.001, .281, .29, 1895, 1760);
+      t(.002, .175, .17, 2958, 2850);
+      t(.037, .215, .22, 1320);
+    });
+    make('click', .092, (n, t) => { n(0, .032, .21, 6800, 1600); t(0, .062, .20, 940, 636); });
+    make('shield', .55, (n, t) => {
+      n(0, .55, .81, 2070, 807, .063);
+      t(0, .41, .18, 164, 659, .019); t(.06, .46, .10, 348, 988, .025);
+    });
+    const motifs = {
+      buy:   [.074, 784, 1175, 1568],
+      kill:  [.076, 587, 880],
+      start: [.105, 293.66, 440, 587.33],
+      win:   [.146, 392, 493.88, 587.33, 783.99, 1174.66],
+      loss:  [.205, 329.63, 293.66, 246.94, 164.81],
+      round: [.108, 440, 659.25]
+    };
+    for (const [id, [gap, ...tones]] of Object.entries(motifs)) {
+      const tail = gap * 4.1;
+      make(id, tones.length * gap + tail, (n, t) => {
+        tones.forEach((f, i) => {
+          const at = i * gap;
+          t(at, tail, .215, f * 1.012, f, .005);
+          t(at, tail * .51, .067, f * 2, f * 2, .003);
+          t(at + .019, tail, .128, f / 2, f / 2, .012);
+        });
+      });
+    }
+  }
+  function init() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio || audio.state === 'closed') {
+        audio = new Ctx({latencyHint:'interactive'});
+        master = audio.createGain();
+        master.gain.value = level;
+        const limiter = audio.createDynamicsCompressor();
+        limiter.threshold.value = -12;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 10;
+        limiter.attack.value = .002;
+        limiter.release.value = .135;
+        master.connect(limiter);
+        limiter.connect(audio.destination);
+      }
+      if (audio.state !== 'running') audio.resume()?.catch(() => {});
+      if (!samples.size) bake();
+    } catch { /* Silent mode on browsers without Web Audio. */ }
+  }
+  function volume(n) {
+    if (!Number.isFinite(n)) return;
+    level = clamp(n, 0, 1);
+    if (master) master.gain.setTargetAtTime(level, audio.currentTime, .012);
+  }
+  function emit(name, gain, pan = 0, jitter = 0, remote = false) {
+    if (!master || !level || gain < .011 || !samples.has(name) || audio.state === 'closed') return;
+    if (remote && voices.size >= 16) return;
+    if (voices.size >= 26) return;
+    const source = audio.createBufferSource(), amp = audio.createGain();
+    source.buffer = samples.get(name);
+    source.playbackRate.value = 1 + (Math.random() - .5) * jitter;
+    amp.gain.value = gain;
+    source.connect(amp);
+    let panner;
+    if (pan && audio.createStereoPanner) {
+      panner = audio.createStereoPanner();
+      panner.pan.value = clamp(pan, -.96, .96);
+      amp.connect(panner);
+      panner.connect(master);
+    } else amp.connect(master);
+    source.onended = () => {
+      voices.delete(source);
+      source.disconnect(); amp.disconnect(); panner?.disconnect();
+    };
+    voices.add(source);
+    source.start();
+  }
+  function shot(type, dist = 0, pan = 0) {
+    if (!audio || dist > 55) return;
+    const remote = dist > 0;
+    if (dist > 14) {
+      if (audio.currentTime - lastFar < .032) return;
+      lastFar = audio.currentTime;
+    }
+    const gain = guns[type]?.[3] ?? .71;
+    const attenuation = remote ? .56 / (1 + dist * .106) * clamp((55 - dist) / 21, 0, 1) : 1;
+    emit(dist > 10 && guns[type] ? type + '-far' : type, gain * attenuation, pan, .103, remote);
+  }
+  function step(dist = 0, pan = 0) {
+    if (!audio || dist > 17) return;
+    if (dist > 0) {
+      if (audio.currentTime - lastStep < .069) return;
+      lastStep = audio.currentTime;
+    }
+    emit('step', dist > 0 ? .25 * (1 - dist / 17) / (1 + dist * .16) : .26, pan, .24, dist > 0);
+  }
+  function play(name) {
+    if (!audio) return;
+    if (name === 'hit') {
+      if (audio.currentTime - lastHit < .055) return;
+      lastHit = audio.currentTime;
+    }
+    emit(name, name === 'click' ? .65 : .81);
+  }
+  window.Sfx = {init, volume, shot, step, play};
+})();

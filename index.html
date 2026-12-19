@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#10151b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RIFTSTRIKE • 5 на 5</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="lobby.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="menu">
+<header>
+ <button id="profile"><span class="avatar"></span><span id="who"></span></button>
+ <nav>
+  <button data-tab="lobby" class="selected"><i data-i="home"></i>Лобби</button>
+  <button data-tab="inventory"><i data-i="box"></i>Инвентарь</button>
+  <button data-tab="market"><i data-i="cart"></i>Рынок</button>
+ </nav>
+ <div class="topright">
+  <button id="wallet" title="Баланс"><i class="coin"></i><b id="balance"></b><i data-i="plus"></i></button>
+  <button class="tool" id="settings" title="Настройки" aria-label="Настройки"><i data-i="gear"></i></button>
+  <button class="tool" id="expand" title="На весь экран" aria-label="На весь экран"><i data-i="expand"></i></button>
+ </div>
+</header>
+<section id="lobby">
+ <div class="land"></div>
+ <div id="sparks"></div>
+ <div class="control">
+  <div class="identity">
+   <div class="edition"><span></span>Сезон 01 <b></b> Линия огня</div>
+   <h1 aria-label="Riftstrike"><svg viewBox="0 0 562 86" role="img" aria-label="RIFTSTRIKE">
+    <defs>
+      <path id="R" fill-rule="evenodd" d="M0 0H43L54 11V43L44 53H39L55 84H33L19 54V84H0ZM19 16V38H35V16Z"/>
+      <path id="T" d="M0 0H54V17H37V84H17V17H0Z"/>
+    </defs>
+    <g transform="translate(18 1) skewX(-11)" fill="#f3f5f4">
+     <use href="#R"/><path d="M61 0H81V84H61ZM89 0H138V17H109V35H133V52H109V84H89Z"/>
+     <use href="#T" x="143"/>
+     <g fill="#ff7628">
+      <path d="M207 0H247L257 10V25H238V16H221V31L257 46V73L246 84H211L201 74V58H221V68H237V55L201 39V10Z"/>
+      <use href="#T" x="262"/><use href="#R" x="322"/>
+      <path d="M384 0H404V84H384ZM412 0H432V34L450 0H473L449 41L472 84H450L432 49V84H412ZM477 0H530V17H497V33H524V50H497V67H530V84H477Z"/>
+     </g>
+    </g>
+   </svg></h1>
+  </div>
+  <div class="modes">
+    <button class="mode active" data-mode="0"><i data-i="cross"></i><span>Командный бой</span><small>5 × 5 <em></em> До 30 убийств</small></button>
+    <button class="mode" data-mode="1"><i data-i="rank"></i><span>Соревновательный</span><small>5 × 5 <em></em> До 3 побед</small></button>
+  </div>
+  <div class="choice">
+    <button id="map"><i data-i="pin"></i><span id="mapname"></span><i data-i="swap"></i></button>
+    <button id="team"><i data-i="shield"></i><span id="teamname"></span><i data-i="swap"></i></button>
+  </div>
+  <button class="primary" id="play"><i data-i="play"></i>Играть</button>
+ </div>
+ <button id="kit" title="Выбрать оружие"></button>
+</section>
+<section id="shop" hidden>
+ <div class="filters"><div id="categories"></div>
+ <select id="sort" aria-label="Сортировка"><option value="popular">Подборка</option><option value="up">Сначала дешевле</option><option value="down">Сначала дороже</option><option value="rare">По редкости</option></select></div>
+ <div class="grid" id="items"></div>
+</section>
+</div>
+<main id="battle" hidden>
+ <canvas id="world"></canvas><canvas id="hud"></canvas>
+ <div id="aimArea"></div>
+ <button id="pause" aria-label="Пауза"><i data-i="pause"></i></button>
+ <div id="hands">
+  <div id="leftPad"><div id="stick"><div></div></div></div>
+  <button id="shoot" aria-label="Стрелять"><i data-i="bullet"></i></button>
+  <button id="zoom" aria-label="Прицел"><i data-i="zoom"></i></button>
+  <button id="jump" aria-label="Прыжок"><i data-i="jump"></i></button>
+  <button id="reload" aria-label="Перезарядить"><i data-i="reload"></i></button>
+ </div>
+ <div id="slots"></div>
+ <div id="watch" hidden><button id="follow">Наблюдать</button><button id="fast">Ускорить ×2</button></div>
+</main>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
+<div id="toast" hidden></div>
+<div id="rotate"><img src="mark.svg" alt=""><i data-i="rotate"></i><b>Поверни телефон</b><span>Игра работает горизонтально</span><button class="primary" id="turn">На весь экран</button></div>
+<script src="audio.js"></script><script src="arsenal.js"></script>
+<script src="port.js"></script><script src="canyon.js"></script><script src="soldier.js"></script>
+<script src="renderer.js"></script><script src="cpu.js"></script><script src="sim.js"></script>
+<script src="menu.js"></script><script src="game.js"></script>
+</body></html>

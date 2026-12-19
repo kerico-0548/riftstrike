@@ -1,0 +1,175 @@
+// Software path for embedded browsers without WebGL. Rasterize the same meshes
+// into a reciprocal-depth buffer, then shade only the frontmost pixels.
+(() => {
+  const {min,max,ceil,cos,sin}=Math, near=.060001;
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  const rgba=(r,g,b,a=255)=>(min(255,r)|0)|(min(255,g)<<8)|(min(255,b)<<16)|(a<<24);
+  function shade(src,i,cr,sr) {
+    const x=src[i+3],y=src[i+4],z=src[i+5],t=src[i+6];
+    if(t===5)return rgba(src[i]*255,src[i+1]*255,src[i+2]*255);
+    const d=max(0,(y-.6*(x*cr-z*sr)-.4*(x*sr+z*cr))*.811107);
+    return rgba(src[i]*255*(.69+.52*d+.07*y),src[i+1]*255*(.75+.425*d+.07*y),
+      src[i+2]*255*(.84+.3*d+.07*y), t || 255);
+  }
+  function compile(mesh,dynamic=false) {
+    const src=mesh.buf, n=src.length/60, pos=[], ids=new Map();
+    const faces=new Uint32Array(5*n), materials=dynamic?new Float32Array(7*n):null;
+    function point(i) {
+      const key=src[i]+','+src[i+1]+','+src[i+2];
+      let j=ids.get(key);
+      if(j===undefined){j=pos.length/3; ids.set(key,j);pos.push(src[i],src[i+1],src[i+2]);}
+      return j;
+    }
+    // Mesh.quad stores the triangle pair ABC and ACD consecutively.
+    for(let i=0,k=0,j=0;i<src.length;i+=60,k+=5,j+=7) {
+      faces[k]=point(i);faces[k+1]=point(i+10);faces[k+2]=point(i+20);faces[k+3]=point(i+50);
+      if(dynamic) for(let d=0;d<7;d++) materials[j+d]=src[i+3+d];
+      else faces[k+4]=shade(src,i+3,1,0);
+    }
+    mesh.buf=null;
+    return {p:new Float32Array(pos),faces,materials};
+  }
+  window.cpuArena=(canvas,map,mesh,Mesh,name='port')=>{
+    const ctx=canvas.getContext('2d',{alpha:false}), actorsCache=new Map();
+    const [fogR,fogG,fogB]=name==='port'?[219,228,241]:[247,225,199];
+    const noise=new Float32Array(65536),ribs=new Float32Array(256);
+    let seed=8731;
+    for(let i=0;i<noise.length;i++)noise[i]=(seed=seed*16807%2147483647)/2147483647-.5;
+    for(let i=0;i<256;i++)ribs[i]=.086*sin(i*Math.PI/128)-.09*smooth((sin(i*Math.PI/128+1.9)-.7)/.24);
+    let level=compile(mesh), w=0,h=0,img,colors,depth;
+    let size=max(level.p.length/3,4096)+4;
+    let px,py,inv,tx,ty,tz,mask;
+    function allocate() {
+      px=new Float64Array(size);py=new Float64Array(size);inv=new Float64Array(size);
+      tx=new Float64Array(size);ty=new Float64Array(size);tz=new Float64Array(size);
+      mask=new Uint8Array(size);
+    }
+    allocate();
+    let scale,cx,cy,cp,sp,ca,sa,eye;
+    // Edge intersections on integer scanlines. The pixel-centre offset is
+    // already included in the projection. Reciprocal depth is screen-linear.
+    function triangle(a,b,c,col) {
+      if(py[a]>py[b]){const k=a;a=b;b=k}
+      if(py[b]>py[c]){const k=b;b=c;c=k}
+      if(py[a]>py[b]){const k=a;a=b;b=k}
+      const ya=py[a],yb=py[b],yc=py[c],start=max(0,ceil(ya)),end=min(h,ceil(yc));
+      if(start>=end)return;
+      const xa=px[a],xb=px[b],xc=px[c],za=inv[a];
+      const long=(xc-xa)/(yc-ya),dz=(inv[c]-za)/(yc-ya);
+      const span=xb-xa-(yb-ya)*long;
+      if(Math.abs(span)<1e-8)return;
+      const dx=(inv[b]-za-(yb-ya)*dz)/span;
+      const upper=yb>ya?(xb-xa)/(yb-ya):0,lower=yc>yb?(xc-xb)/(yc-yb):0;
+      for(let y=start;y<end;y++) {
+        const x=xa+(y-ya)*long,other=y<yb?xa+(y-ya)*upper:xb+(y-yb)*lower;
+        const left=max(0,ceil(min(x,other))), right=min(w,ceil(max(x,other)));
+        let z=za+(y-ya)*dz+(left-x)*dx;
+        for(let i=y*w+left,stop=y*w+right;i<stop;i++,z+=dx){
+          if(z>=depth[i]){depth[i]=z;colors[i]=col;}
+        }
+      }
+    }
+    function intersection(a,b,out) {
+      const f=(near-tz[a])/(tz[b]-tz[a]);
+      px[out]=cx+(tx[a]+(tx[b]-tx[a])*f)*(scale/near);
+      py[out]=cy-(ty[a]+(ty[b]-ty[a])*f)*(scale/near);
+      inv[out]=1/near;
+    }
+    function clipped(a,b,c,col){
+      // Rotate the vertex order so that A is the only vertex on its side.
+      const i=tz[a]<near,j=tz[b]<near,k=tz[c]<near;
+      if(i===j && j===k){ if(!i)triangle(a,b,c,col); return; }
+      if(i===j){const t=c;c=b;b=a;a=t;}
+      else if(i===k){const t=b;b=c;c=a;a=t;}
+      const u=size-2,v=size-1;
+      intersection(a,b,u);intersection(a,c,v);
+      if(tz[a]>=near) triangle(a,u,v,col);
+      else {triangle(u,b,c,col);triangle(u,c,v,col);}
+    }
+    function draw(model,x=0,y=0,z=0,rot=0){
+      const {p,faces,materials}=model;
+      if(p.length/3+2>size){size=p.length/3+4;allocate();}
+      const cr=cos(rot),sr=sin(rot),u=ca*cr+sa*sr,v=sa*cr-ca*sr;
+      const ox=(x-eye.x)*ca+(z-eye.z)*sa,oy=y-eye.y,oz=(x-eye.x)*sa-(z-eye.z)*ca;
+      for(let i=0,k=0;i<p.length;i+=3,k++) {
+        const X=p[i],Y=p[i+1]+oy,Z=p[i+2],f=X*v-Z*u+oz;
+        const a=tx[k]=X*u+Z*v+ox,b=ty[k]=Y*cp-f*sp,d=tz[k]=f*cp+Y*sp;
+        if(d<near){mask[k]=16;continue;}
+        const q=inv[k]=1/d;
+        const l=px[k]=cx+a*scale*q,t=py[k]=cy-b*scale*q;
+        mask[k]=(l<0?1:l>=w?2:0)|(t<0?4:t>=h?8:0);
+      }
+      for(let i=0,j=0;i<faces.length;i+=5,j+=7) {
+        const a=faces[i],b=faces[i+1],c=faces[i+2],d=faces[i+3];
+        if(mask[a]&mask[b]&mask[c]&mask[d])continue;
+        const col=materials?shade(materials,j,cr,sr):faces[i+4];
+        if((mask[a]|mask[b]|mask[c]|mask[d])&16){
+          clipped(a,b,c,col);clipped(a,c,d,col);
+        }else{
+          triangle(a,b,c,col);triangle(a,c,d,col);
+        }
+      }
+    }
+    function finish(){
+      const zx=ca/scale,zz=sa/scale;
+      for(let y=0,index=0;y<h;y++) {
+        const up=(cy-y)/scale, fy=up*cp+sp, f=cp-up*sp;
+        const haze=smooth(fy/Math.sqrt(1+up*up)/.68);
+        const sky=rgba(fogR+(32-fogR)*haze,fogG+(122-fogG)*haze,fogB+(199-fogB)*haze);
+        const fx=sa*f-cx*zx,fz=-ca*f-cx*zz;
+        for(let x=0;x<w;x++,index++) {
+          const q=depth[index];
+          if(q===0){colors[index]=sky;continue;}
+          const col=colors[index], t=col>>>24;
+          if(t===255 && q>=.2)continue;
+          const d=1/q, mist=.83*smooth((d-5)/107);
+          let light=1;
+          if(t!==255 && d<40){
+            // Reconstruct world coordinates for the surface selected by depth.
+            const X=eye.x+(fx+x*zx)*d,Z=eye.z+(fz+x*zz)*d,Y=eye.y+fy*d;
+            const floor=Math.abs(Y)<.06,u=floor?X:X+Z,v=floor?Z:Y;
+            const n=noise[((u*65)&255)+(((v*65)&255)<<8)];
+            const m=noise[((u*9)&255)+(((v*9)&255)<<8)];
+            if(t===2)light+=ribs[(u*855.62)&255]+n*.043+m*.11;
+            else if(t===3)light+=n*.25+m*.11;
+            else {
+              const s=t===1?3:1.5;
+              const seam=Math.abs(u-Math.round(u/s)*s)<.013||Math.abs(v-Math.round(v/s)*s)<.013;
+              light+=n*(t===1?.12:.061)+m*.085-(seam?.087:0);
+            }
+          }
+          light*=1-mist;
+          colors[index]=rgba((col&255)*light+fogR*mist,((col>>8)&255)*light+fogG*mist,
+            ((col>>16)&255)*light+fogB*mist);
+        }
+      }
+      ctx.putImageData(img,0,0);
+    }
+    function render(camera,actors){
+      if(!canvas.width||!canvas.height||!level)return;
+      if(w!==canvas.width||h!==canvas.height){
+        w=canvas.width;h=canvas.height;
+        img=ctx.createImageData(w,h);colors=new Uint32Array(img.data.buffer);
+        depth=new Float32Array(w*h);cx=(w-1)*.5;cy=(h-1)*.5;
+      }
+      eye=camera;cp=cos(eye.pitch);sp=sin(eye.pitch);ca=cos(eye.yaw);sa=sin(eye.yaw);
+      scale=h*.5/Math.tan(eye.fov*.5);
+      depth.fill(0);draw(level);
+      for(const actor of actors){
+        if((actor.x-eye.x)*sa-(actor.z-eye.z)*ca < -2)continue;
+        const stride=Math.round(actor.stride*3),fire=actor.flash>0;
+        const key=[actor.team,actor.slot,stride,fire].join('/');
+        if(!actorsCache.has(key)){
+          const m=new Mesh();soldier(m,actor.team,stride/3,fire,actor.slot);
+          actorsCache.set(key,compile(m,true));
+        }
+        draw(actorsCache.get(key),actor.x,actor.y||0,actor.z,actor.yaw);
+      }
+      finish();
+    }
+    function dispose(){
+      actorsCache.clear();level=img=colors=depth=px=py=inv=tx=ty=tz=mask=null;
+    }
+    return {map,render,dispose,cpu:true};
+  };
+})();

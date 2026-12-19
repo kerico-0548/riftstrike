@@ -1,0 +1,216 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const art={
+ home:'M2 10 12 2l10 8v11h-7v-7H9v7H2z',
+ box:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4',
+ cart:'M2 3h3l3.2 12.2H19l3-9H6 M10 20a1 1 0 1 0 0 .1M19 20a1 1 0 1 0 0 .1',
+ gear:'M10 2h4l.7 2.7 2.4 1.4 2.7-.7 2 3.4-2 2v2.6l2 2-2 3.4-2.7-.7-2.4 1.4L14 22h-4l-.7-2.5L7 18l-2.8.8-2-3.4 2-2v-2.6l-2-2 2-3.4 2.8.7 2.3-1.4z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+ expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+ plus:'M12 4v16M4 12h16',close:'M5 5l14 14m0-14L5 19',
+ code:'M7 6l-6 6 6 6m10-12 6 6-6 6m-3-15-4 18',
+ pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ swap:'M3 7h17l-4-4M21 17H4l4 4',shield:'M12 2 3 5v6c0 5 4 9 9 11 5-2 9-6 9-11V5z M8 10l4 3 4-3',
+ play:'M4 2l17 10L4 22z',
+ pause:'M5 3h5v18H5zm9 0h5v18h-5z',
+ rotate:'M4 9V5a2 2 0 0 1 2-2h3M2 7l2 2 2-2M20 15v4a2 2 0 0 1-2 2h-3m3-4 2-2 2 2M4 15 15 4l5 5L9 20zM8 15l1 1',
+ zoom:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 1v6m0 10v6M1 12h6m10 0h6M12 12h.1',
+ jump:'M12 5v14M4 12l8-8 8 8M6 22h12',reload:'M20.5 9a9 9 0 1 0 0 6M21 3v7h-7',
+ bullet:'M8 17V7l4-6 4 6v10zm0 2h8v3H8z',
+ rank:'M1 4l9 3 2-4 2 4 9-3-2 4-9 4-9-4zM3 10l9 4 9-4-1 4-8 4-8-4zM6 17l6 3 6-3-6 6z',
+ cross:'M1 2h2l6 6 1-1 4 4-3 3-4-4 1-1L2 4H1zM14 12l3 3h2l3 5-2 2-4-4-2 1-1-2 2-1-3-2z M23 2h-2l-5 5-1-1-4 4 3 3 4-4-1-1 5-4h1zM10 12l-3 3H5l-3 5 2 2 4-4 2 1 1-2-2-1 3-2z'
+};
+function icon(k){
+ const solid=['play','pause','rank','cross','bullet'].includes(k);
+ return `<svg viewBox="0 0 24 24" fill="${solid?'currentColor':'none'}" stroke="currentColor" stroke-width="${solid?.4:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${art[k]}"/></svg>`;
+}
+const ico=k=>'<i>'+icon(k)+'</i>',coin='<i class="coin"></i>';
+document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
+$('sparks').innerHTML=Array.from({length:27},(_,k)=>`<b style="left:${Math.random()*100}%;top:${50+Math.random()*53}%;animation-duration:${2+Math.random()*4}s;animation-delay:-${Math.random()*6}s"></b>`).join('');
+const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон'};
+const types=Object.keys(Weapons),labels=['Винтовки','Пистолеты-пулемёты','Снайперские','Пистолеты','Ножи','Перчатки'];
+const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272'];
+const patterns=[
+'Графит 364251 19232e 788b9b','Вулкан 19212e ff672a ece8df','Радиант 25154a c94bf5 59faff','Тайфун 0c416e 25d6ea e7f8ff',
+'Фантом 1d2332 ef225e ffc3b1','Пустыня a76d39 f5c978 6d402f','Неон 092327 b2ff21 2dbabb','Сакура 382f50 f69abe fdf7e5',
+'Мороз 5e808c c3ffff f4f6ff','Легенда 221814 eeaf3c fff3bd','Кобра 172420 10bf81 c9fd3b','Пульсар 381773 e76dfb fece3a',
+'Гранит 8b978b 35434c c7d7c6','Шторм 162346 375bee aabaff','Сигнал 811825 ff4420 ffcd46','Ртуть d3dee8 6e85af ffffff',
+'Космос 160d40 7857ff 86cbff','Призма 173755 00eff3 f20aaf','Лава 421715 f43121 ffcd19','Лотос 5a114a fc6c95 f0d1ff',
+'Пески 57452c dfb75c e3dcc3','Кислота 272142 9aff60 8a6cff','Арктика 3d5367 89c1d9 ffffff','Кровавая_луна 390919 c1092b ffa2a2',
+'Дракон 19222d db1a1b f2ca58','Кварц d0aeb8 e37d9b ffffff','Затмение 291244 e78f19 f6f0fa','Шафран 632711 f49933 fffc84',
+'Карбон 151c23 464f63 19deba','Иней 1b4162 71edfd c5c9ff','Ретро 6a384f f3aa46 7fd4c7','Спектр 200f34 5c44f9 29fcff',
+'Аметист 301842 a665c7 e5edff','Нефрит 083b32 31cf89 ffd88b','Комета 363141 ff6248 55c0e0','Маяк f18d23 285068 eceeed',
+'Химера 231f25 c3f336 8d59f4','Молния 181913 fdf032 e8ebf3','Магма 350f17 fe4f08 f8901b','Сириус 18416a 86a1cd fff2b0',
+'Пепел 3a444b 99abb1 e1d7bc'];
+const catalog=[],byID={};
+patterns.forEach((s,j)=>{
+ let [name,base,accent,trim]=s.split(' ');
+ types.forEach((type,k)=>{
+  const rarity=j?1+(j*13+k*7)%4:0;
+  const item={id:type+j,type,k,name:name.replace('_',' '),skin:{base:'#'+base,accent:'#'+accent,trim:'#'+trim,pattern:j%8},
+    price:j?Math.round(([0,180,780,2580,6480][rarity]+(j*57+k*233)%493)*(k>3?1.9:1)):0,rarity};
+  catalog.push(item);byID[item.id]=item;
+ });
+});
+const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
+let data={nick:'Игрок',coins:2500,dev:false,owned:[...types.map(t=>t+'0'),'rifle1'],eq:{...defaultEquip},primary:'rifle',team:0,mode:0,map:'port',
+ sens:1,volume:.55,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
+try{Object.assign(data,JSON.parse(localStorage.getItem('rift:1')||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem('rift:1',JSON.stringify(data))}catch{notice('Для сохранения прогресса нужен доступ к хранилищу браузера')}};
+const current=t=>byID[data.eq[t]],skin=t=>current(t).skin;
+const nameOf=t=>Weapons[t].name,thumb=o=>Armory.icon(o.type,o.skin);
+const tone=o=>'--rarity:'+colors[o.rarity]+';--tone:'+colors[o.rarity]+'3d';
+const click=()=>{Sfx.init();Sfx.volume(data.volume);Sfx.play('click')};
+let tab='lobby',category='all',toastTimer,closeAction=null;
+function notice(message){
+ $('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$('toast').hidden=true,2200);
+}
+function closePanel(){
+ $('shade').hidden=true;$('panel').replaceChildren();const fn=closeAction;closeAction=null;fn?.();
+}
+function modal(title,body,wide=false,close=true,onClose=null){
+ closeAction=onClose;$('shade').hidden=false;
+ $('panel').className=wide?'wide':'';
+ $('panel').innerHTML=`<h2>${title}</h2>${close?'<button id="close" aria-label="Закрыть">'+ico('close')+'</button>':''}${body}`;
+ $('panel').scrollTop=0;if($('close'))$('close').onclick=closePanel;
+}
+document.addEventListener('click',e=>{if(e.target.closest('button')&&$('battle').hidden)click()},true);
+$('shade').onclick=e=>{if(e.target===$('shade')&&$('close'))closePanel()};
+function refresh(){
+ $('who').innerHTML=`<strong></strong><small>${data.dev?ico('code')+'Разработчик':'Уровень '+(1+Math.floor(data.stats[2]/10))}</small>`;
+ $('who').firstChild.textContent=data.nick;$('balance').textContent=fmt(data.coins);
+ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',Number(b.dataset.mode)===data.mode));
+ $('map').style.setProperty('--picture','url('+data.map+'.webp)');
+ $('mapname').innerHTML='<small>Карта</small>'+maps[data.map];
+ $('team').style.setProperty('--team',hues[data.team]);
+ $('teamname').innerHTML='<small>Команда</small>'+teams[data.team];
+ const o=current(data.primary);
+ $('kit').innerHTML=`<span class="sample">${thumb(o)}</span><span class="type"><small>Снаряжение</small>${nameOf(o.type)} · ${o.name}</span>${ico('swap')}`;
+}
+function changeTab(next){
+ $('toast').hidden=true;
+ tab=next;$('lobby').hidden=next!=='lobby';$('shop').hidden=next==='lobby';
+ document.querySelectorAll('[data-tab]').forEach(k=>k.classList.toggle('selected',k.dataset.tab===tab));
+ if(tab!=='lobby'){category='all';listShop()}refresh();
+}
+document.querySelectorAll('[data-tab]').forEach(k=>k.onclick=()=>changeTab(k.dataset.tab));
+document.querySelectorAll('.mode').forEach(k=>k.onclick=()=>{data.mode=+k.dataset.mode;save();refresh()});
+$('map').onclick=()=>{
+ modal('Карта',`<div class="twocol">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${i?'Радиообсерватория':'Грузовой терминал'}</span></button>`).join('')}</div>`,true);
+ document.querySelectorAll('[data-map]').forEach(k=>k.onclick=()=>{data.map=k.dataset.map;save();refresh();closePanel()});
+};
+$('team').onclick=()=>{
+ modal('Команда',`<div class="twocol">${teams.map((n,i)=>`<button data-team="${i}" style="--team:${hues[i]};background:linear-gradient(40deg,${hues[i]}32,transparent)" class="mapcard ${data.team===i?'picked':''}">${ico('shield')}<strong>${n}</strong></button>`).join('')}</div><p>Ты и четыре бота против пяти соперников. Над союзниками видны имена.</p>`);
+ document.querySelectorAll('[data-team]').forEach(k=>k.onclick=()=>{data.team=+k.dataset.team;save();refresh();closePanel()});
+};
+$('kit').onclick=()=>{
+ modal('Основное оружие',`<div class="twocol">${types.slice(0,3).map((k,i)=>`<button data-gun="${k}" class="ghost ${data.primary===k?'picked':''}" style="flex-direction:column;min-width:0;padding:1em .3em"><div style="width:95%;height:13vh">${thumb(current(k))}</div><b>${nameOf(k)}</b><small>${['Автомат','Пистолет-пулемёт','Снайперская'][i]}</small></button>`).join('')}</div><p>В бою можно переключаться между основным оружием, пистолетом и ножом.</p>`,true);
+ document.querySelectorAll('[data-gun]').forEach(k=>k.onclick=()=>{data.primary=k.dataset.gun;save();refresh();closePanel()});
+};
+function stats(arr,titles){return '<div class="stats">'+arr.map((n,k)=>`<div class="stat"><b>${n}</b><small>${titles[k]}</small></div>`).join('')+'</div>'}
+$('profile').onclick=()=>{
+ modal(data.dev?'Профиль разработчика':'Профиль игрока',`<label class="row">Позывной<input type="text" maxlength="14" id="nick" autocomplete="off"></label>
+ ${stats(data.stats,['Матчи','Победы','Убийства','Смерти'])}<p>Прогресс и предметы хранятся в этом браузере.</p><div class="row"><button id="savename" class="primary">Сохранить</button></div>`);
+ $('nick').value=data.nick;$('savename').onclick=()=>{data.nick=$('nick').value.trim().replace(/[<>&]/g,'').slice(0,14)||'Игрок';save();refresh();closePanel()};
+};
+$('wallet').onclick=()=>{
+ modal('Игровой баланс',`<h3 style="color:var(--gold);font-size:2em">${coin} ${fmt(data.coins)}</h3><p>Монеты начисляются за матчи и убийства. Трать их на скины или продавай купленные предметы за 80% их цены. Обмена на реальные деньги нет.</p><div class="row"><button class="ghost" id="goMarket">На рынок</button>${data.dev?'<button id="addCoins" class="primary">+ 1 000 000</button>':''}</div>`);
+ $('goMarket').onclick=()=>{closePanel();changeTab('market')};if($('addCoins'))$('addCoins').onclick=()=>{data.coins+=1000000;save();closePanel();refresh();notice('Начислено 1 000 000 монет')};
+};
+function settings(back){
+ modal('Настройки',`<label class="row">Чувствительность<input type="range" min="0.35" max="2.4" step=".05" value="${data.sens}" id="sens"></label>
+ <label class="row">Громкость<input type="range" min="0" max="1" step=".05" value="${data.volume}" id="volume"></label>
+ <label class="row">Сложность ботов<select id="level"><option>Легко</option><option>Нормально</option><option>Сложно</option></select></label>
+ <label class="row">Графика<select id="quality"><option>Экономная</option><option>Обычная</option><option>Высокая</option></select></label>
+ <label class="row">Помощь в прицеливании на телефоне<input type="checkbox" id="assist"></label>
+ <label class="row">Всегда показывать сенсорные кнопки<input type="checkbox" id="touch"></label>
+ <div class="row"><button class="ghost" id="guide">Как играть</button><button class="primary" id="done">Готово</button></div>`,false,true,back);
+ for(const k of ['sens','volume','level','assist','quality','touch']){
+   const el=$(k),sel=el.tagName==='SELECT',check=el.type==='checkbox';
+   if(sel)el.selectedIndex=data[k];if(check)el.checked=data[k];
+   el.oninput=()=>{data[k]=sel?el.selectedIndex:check?el.checked:+el.value;save();Sfx.volume(data.volume)};
+ }
+ $('done').onclick=closePanel;$('guide').onclick=()=>help(()=>settings(back));
+}
+function help(back){
+ modal('Как играть',`<p><b>Телефон.</b> Веди левым пальцем для движения, правым поворачивай камеру. Удерживай кнопку с пулей для стрельбы. На ней тоже можно вести прицел. Чтобы сменить оружие, нажми на его значок.</p>
+ <p><b>ПК.</b> Ходьба — WASD, огонь — ЛКМ, прицел — ПКМ, прыжок — пробел, перезарядка — R. Оружие — 1, 2, 3. Пауза — Esc.</p>
+ <p>В командном бою нужно первым набрать 30 убийств. Через 4 минуты побеждает команда с бо́льшим счётом. В соревновательном режиме нужна победа в трёх раундах. Когда истекут 75 секунд, побеждает команда, у которой осталось больше бойцов, затем сравнивается здоровье со щитом.</p>
+ <p>За убийство ты получаешь 25 щита, максимум 50. После гибели можно ускорить время до ×8 и смотреть за союзниками.</p>`,true,true,back);
+}
+$('settings').onclick=()=>settings();
+async function fullscreen(toggle=false){
+ try{
+   if(document.fullscreenElement){if(toggle)await document.exitFullscreen();return}
+   if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+   else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();
+   else if(toggle)notice('Открой игру с экрана «Домой» для полноэкранного режима');
+   await screen.orientation?.lock?.('landscape').catch(()=>{});
+ }catch{if(toggle)notice('Браузер не поддерживает полноэкранный режим')}
+}
+$('expand').onclick=$('turn').onclick=()=>fullscreen(true);
+function listShop(keep=false){
+ const options={all:'Все',guns:'Оружие',knife:'Ножи',gloves:'Перчатки'};
+ $('categories').innerHTML=Object.entries(options).map(([v,n])=>`<button class="filter ${v===category?'selected':''}" data-cat="${v}">${n}</button>`).join('');
+ $('categories').querySelectorAll('button').forEach(k=>k.onclick=()=>{category=k.dataset.cat;listShop()});
+ const owned=id=>data.owned.includes(id),sort=$('sort').value;
+ let rows=catalog.filter(i=>(tab==='inventory'?owned(i.id):i.price>0)&&(category==='all'||category===i.type||category==='guns'&&i.k<4));
+ if(sort==='rare')rows.sort((a,b)=>b.rarity-a.rarity);
+ else if(sort!=='popular')rows.sort((a,b)=>(a.price-b.price)*(sort==='up'?1:-1));
+ else if(tab==='market'){
+    const featured=['rifle17','knife9','gloves3','sniper23','smg6','pistol2','knife19','rifle10','gloves18','sniper26'];
+    const rank=id=>featured.includes(id)?featured.indexOf(id):100;
+    rows.sort((a,b)=>rank(a.id)-rank(b.id));
+ }
+ const list=$('items'),old=keep?list.scrollTop:0;
+ list.replaceChildren();let j=0;
+ function more(){
+   const batch=rows.slice(j,j+25);j+=25;
+   list.insertAdjacentHTML('beforeend',batch.map(o=>{
+     const status=owned(o.id)?data.eq[o.type]===o.id?'Надето':'В инвентаре':'';
+     return `<button class="tile" data-item="${o.id}" style="${tone(o)}"><small>${nameOf(o.type)}</small><span class="flag">${rarities[o.rarity]}</span><div class="sample">${thumb(o)}</div><b>${o.name}</b><span class="price ${status?'status':''}">${status||coin+' '+fmt(o.price)}</span></button>`;
+   }).join(''));
+ }
+ more();while(j<rows.length&&list.scrollHeight<old+list.clientHeight*1.35)more();list.scrollTop=old;
+ list.onscroll=()=>{if(j<rows.length&&list.scrollTop+list.clientHeight>=list.scrollHeight-380)more()};
+}
+$('sort').onchange=()=>listShop();
+$('items').onclick=e=>{const el=e.target.closest('[data-item]');if(el)detail(byID[el.dataset.item])};
+function detail(o){
+ const own=data.owned.includes(o.id),active=data.eq[o.type]===o.id&&(o.k>=3||data.primary===o.type),sell=Math.floor(o.price*.8);
+ const action=own?(active?'Надето':'Надеть'):'Купить '+coin+fmt(o.price);
+ const tradable=own&&o.price>0&&o.id!=='rifle1';
+ modal(nameOf(o.type)+' · '+o.name,`<div class="display" style="${tone(o)}">${thumb(o)}</div>
+ <div class="row"><span style="color:${colors[o.rarity]}">${rarities[o.rarity]}</span><span>${labels[o.k]}</span></div>
+ <div class="row">${tradable?'<button class="ghost" id="sell">Продать '+coin+fmt(sell)+'</button>':''}<button id="action" class="primary" ${active?'disabled':''}>${action}</button></div>`);
+ $('action').onclick=()=>{
+   if(!own){
+     if(data.coins<o.price){notice('Недостаточно монет');return}
+     data.coins-=o.price;data.owned.push(o.id);Sfx.play('buy');
+   }
+   data.eq[o.type]=o.id;if(o.k<3)data.primary=o.type;
+   save();refresh();closePanel();listShop(true);notice((own?'Надето':'Куплено и надето')+' · '+o.name);
+ };
+ if($('sell'))$('sell').onclick=()=>{
+   modal('Продать скин?',`<p>${nameOf(o.type)} · ${o.name} исчезнет из инвентаря. Ты получишь ${fmt(sell)} монет.</p><div class="row"><button id="cancel" class="ghost">Отмена</button><button id="confirm" class="primary">Продать</button></div>`);
+   $('cancel').onclick=()=>detail(o);
+   $('confirm').onclick=()=>{
+     data.owned=data.owned.filter(v=>v!==o.id);if(data.eq[o.type]===o.id)data.eq[o.type]=o.type+'0';
+     data.coins+=sell;save();refresh();closePanel();listShop(true);notice('Продано · +'+fmt(sell));
+   };
+ };
+}
+refresh();
+(async function activate(){
+ const k=new URLSearchParams(location.hash.slice(1)).get('dev');
+ if(!k)return;
+ try{
+   const hashed=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k))),n=>n.toString(16).padStart(2,'0')).join('');
+   if(hashed==='ae5420646f01a8e28e5ffea16a8ff624a5208b76ea4812230abb5a3283313a39'){
+     if(!data.dev){data.dev=true;data.coins=99999999;data.nick=new URLSearchParams(location.hash.slice(1)).get('name')?.replace(/[<>&]/g,'').slice(0,14)||'Creator';save()}
+     refresh();
+   }
+   history.replaceState(null,'',location.pathname+location.search);
+ }catch{notice('Для входа разработчика открой игру через HTTPS')}
+})();
+
