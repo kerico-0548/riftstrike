@@ -34,6 +34,8 @@
     const ctx=canvas.getContext('2d',{alpha:false}), actorsCache=new Map();
     const [fogR,fogG,fogB]=climate.mist.map(v=>255*v);
     const [skyR,skyG,skyB]=climate.sky.map(v=>255*v);
+    const [cloudCover,damp,sunPower]=climate.weather||[0,0,1];
+    const shadowGain=.48+.52*sunPower;
     const shadowColor=rgba(...climate.shade.map(v=>255*v));
     const noise=new Float32Array(65536),ribs=new Float32Array(256);
     for(let i=0;i<noise.length;i++)noise[i]=atlas[i*4]/255-.5;
@@ -88,14 +90,20 @@
       if(tz[a]>=near) triangle(a,u,v,col);
       else {triangle(u,b,c,col);triangle(u,c,v,col);}
     }
-    function draw(model,x=0,y=0,z=0,rot=0){
+    function draw(model,x=0,y=0,z=0,rot=0,pitch=0){
+      const ps=sin(pitch),pc=cos(pitch);
       const {p,faces,materials,projected}=model;
       if(p.length/3+2>size){size=p.length/3+4;allocate();}
       const cr=cos(rot),sr=sin(rot),u=ca*cr+sa*sr,v=sa*cr-ca*sr;
       const ox=(x-eye.x)*ca+(z-eye.z)*sa,oy=y-eye.y,oz=(x-eye.x)*sa-(z-eye.z)*ca;
       for(let i=0,k=0;i<p.length;i+=3,k++) {
-        const X=p[i],Z=p[i+2];
-        let Y=p[i+1]+oy,f=X*v-Z*u+oz,side=X*u+Z*v+ox;
+        const X=p[i];
+        let Z=p[i+2],Y=p[i+1]+oy;
+        if(pitch!==0){
+          Y=(p[i+1]-1.35)*pc-Z*ps+1.35+oy;
+          Z=(p[i+1]-1.35)*ps+Z*pc;
+        }
+        let f=X*v-Z*u+oz,side=X*u+Z*v+ox;
         if(projected[k]){
           const height=p[i+1]+y;
           side+=height*(ca*.6+sa*.4);f+=height*(sa*.6-ca*.4);Y=.021-eye.y;
@@ -138,10 +146,10 @@
           if(q===0){
             const u=fx+x*zx,v=fz+x*zz,l=1/Math.sqrt(u*u+v*v+fy*fy);
             const h=fy*l,k=47.36*l/max(.11,h+.14);
-            const cloud=.84*smooth((sample(u*k-.5,v*k-.5,2)-.487)*4.5)*smooth(h/.27);
+            const cloud=.84*smooth((sample(u*k-.5,v*k-.5,2)+cloudCover-.487)*4.5)*smooth(h/.27);
             const haze=smooth(h/.77);
             const s=max(0,(-.64*u+.72*fy-.54*v)*l*.90566),s2=s*s,s4=s2*s2,s8=s4*s4;
-            const sun=86*s8*s+132*smooth((s-.988)/.012)+255*smooth((s-.9992)/.0004);
+            const sun=sunPower*(86*s8*s+132*smooth((s-.988)/.012)+255*smooth((s-.9992)/.0004));
             colors[index]=rgba((fogR+(skyR-fogR)*haze)*(1-cloud)+255*cloud+sun,
               (fogG+(skyG-fogG)*haze)*(1-cloud)+251*cloud+.78*sun,
               (fogB+(skyB-fogB)*haze)*(1-cloud)+241*cloud+.53*sun);
@@ -169,21 +177,39 @@
                 g=g*(1-w)+(fogG+(skyG-fogG)*fr)*w;
                 b=b*(1-w)+(fogB+(skyB-fogB)*fr)*w;
               }
-            }else if(t>0 && d<40){
+            }else if(t>0 && t<=10 && d<40){
               const floor=Math.abs(Y)<.06,u=floor?X:X+Z,v=floor?Z:Y;
               const fade=min(1,1.18-d*.029);
               const n=noise[((u*65)&255)+(((v*65)&255)<<8)]*fade;
               const m=noise[((u*9)&255)+(((v*9)&255)<<8)];
-              const wear=atlas[(((u*11)&255)+(((v*11)&255)<<8))*4+2]/255-.5;
-              if(t===2)light+=ribs[(u*855.62)&255]*fade+n*.043+m*.11+wear*.11;
-              else if(t===3)light+=n*.147+m*.09+wear*.24;
+              const k=(((u*19)&255)+(((v*19)&255)<<8))*4;
+              const wear=atlas[k+2]/255-.5,chip=(1-atlas[k+3]/255)*fade;
+              if(t===2)light+=ribs[(u*855.62)&255]*fade+n*.056+m*.11+wear*.13-chip*.17;
+              else if(t===3){
+                light+=n*.19+m*.09+wear*.28-chip*.36;
+                if(damp>0 && wear>.06){
+                  const f=smooth((wear-.06)/.13)*damp;
+                  light-=f*.5;r+=fogR*f*.34;g+=fogG*f*.34;b+=fogB*f*.34;
+                }
+              }else if(t===8){
+                const row=Math.floor(v*5.4),a=u*2.17+(row&1)*.5;
+                const line=Math.abs(a-Math.round(a))<.035||Math.abs(v*5.4-Math.round(v*5.4))<.052;
+                light+=n*.09+wear*.14-chip*.18;
+                if(line){
+                  const f=.62*fade;r+=(142-r)*f;g+=(136-g)*f;b+=(119-b)*f;
+                }
+              }else if(t===9){
+                const f=.72*smooth((wear+m*.34-.03)/.21);
+                r+=(112-r)*f;g+=(51-g)*f;b+=(23-b)*f;light+=chip*.24+n*.17;
+              }else if(t===10)light+=wear*.41+n*.32+m*.19;
               else {
                 const s=t===1?3:1.5;
                 const seam=Math.abs(u-Math.round(u/s)*s)<.013||Math.abs(v-Math.round(v/s)*s)<.013;
-                light+=n*(t===1 ? .088 : .061)+m*.074+wear*.18-(seam ? .12*fade : 0);
+                light+=n*(t===1 ? .088 : .061)+m*.074+wear*.18-chip*.26-(seam ? .12*fade : 0);
               }
             }
           }
+          shadow*=shadowGain;
           light*=1-mist;
           colors[index]=rgba(r*light*(1-.345*shadow)+fogR*mist,g*light*(1-.287*shadow)+fogG*mist,
             b*light*(1-.201*shadow)+fogB*mist);

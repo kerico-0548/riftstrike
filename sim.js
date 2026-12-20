@@ -12,8 +12,17 @@ const gun=window.Weapons={
  shotgun:{name:'SG-8',price:1600,slot:'primary',max:8,dmg:17,pellets:9,delay:.79,reload:2.45,spread:.087,kick:.047},
  lmg:{name:'MG-60',price:3600,slot:'primary',max:60,dmg:29,delay:.086,reload:3.55,spread:.022,kick:.015},
  dmr:{name:'DMR-14',price:3200,slot:'primary',max:14,dmg:58,delay:.265,reload:1.97,spread:.005,kick:.023,semi:true,headMult:2.1},
- heavy:{name:'H-50',price:500,slot:'secondary',max:7,dmg:56,delay:.35,reload:1.5,spread:.019,kick:.036,headMult:2.2}
+ heavy:{name:'H-50',price:500,slot:'secondary',max:7,dmg:56,delay:.35,reload:1.5,spread:.019,kick:.036,headMult:2.2},
+ carbine:{name:'CR-5',price:2300,slot:'primary',max:25,dmg:28,delay:.092,reload:1.45,spread:.007,kick:.0075},
+ vector:{name:'V-21',price:1900,slot:'primary',max:32,dmg:20,delay:.054,reload:1.52,spread:.023,kick:.006},
+ scout:{name:'S-40',price:3900,slot:'primary',max:10,dmg:78,delay:.51,reload:2.12,spread:.004,kick:.038,semi:true,headMult:1.85}
 };
+// Accuracy uses a sampled aiming error. Even veterans need a clear view first.
+const tactics=[
+ {scan:.12,cone:.23,range:45,react:.29,jitter:.17,turn:5.1,error:.632,strafe:1.66,rest:.19,cover:32},
+ {scan:.082,cone:.13,range:51,react:.235,jitter:.155,turn:6.25,error:.58,strafe:2.11,rest:.145,cover:42},
+ {scan:.065,cone:.06,range:57,react:.19,jitter:.14,turn:7.55,error:.54,strafe:2.53,rest:.11,cover:52}
+];
 const fullAmmo=Object.fromEntries(Object.entries(gun).filter(([,w])=>w.max).map(([k,w])=>[k,w.max]));
 const names=['Vega','Кедр','Boris','Лис','Griff','Ронин','Скат','Eclipse','Мираж','Storm'];
 // Walkable metre grid. No corner cutting. Skip waypoints when the swept radius fits.
@@ -72,7 +81,20 @@ function nav(map){
    }
    return way;
  }
- return {open,trace,route,near,list};
+ // Restrict cover searches to reachable cells within a few steps.
+ function coverPoint(b,e){
+   let best=45,place=null;
+   const ox=Math.round(b.x)+X,oz=Math.round(b.z)+Z;
+   for(let z=max(1,oz-7);z<=min(2*Z-1,oz+7);z++)for(let x=max(1,ox-7);x<=min(2*X-1,ox+7);x++){
+     const n=byId[z*W+x];
+     if(!n)continue;
+     const d=(n.x-b.x)**2+(n.z-b.z)**2;
+     if(d<2||d>best||trace(n,e)===1||trace(b,n,0,0,.39)<1)continue;
+     best=d;place=n;
+   }
+   return place;
+ }
+ return {open,trace,route,near,list,coverPoint};
 }
 window.Match=class Match{
  constructor(map,settings,emit){
@@ -162,7 +184,7 @@ window.Match=class Match{
        if(value>best){pt=v;best=value}
      }
    }
-   Object.assign(b,{...pt,y:0,blind:0,vy:0,yaw:team?PI:0,pitch:0,hp:100,shield:0,immune:initial?0:1.25,dead:0,motion:0,
+   Object.assign(b,{...pt,y:0,blind:0,vy:0,yaw:team?PI:0,pitch:0,hp:100,shield:b.human?0:12,immune:initial?0:1.25,dead:0,motion:0,
     stride:0,phase:0,flash:0,kick:0,cool:0,reload:0,swing:0,ads:0,trigger:false,seen:-99,heard:-99,ammo:{...fullAmmo},
     type:b.human?(b.primary||b.secondary):(slot%3===2?'smg':'rifle'),path:[],goal:null,mem:null,think:random()*.12,target:null,
     burst:0,retreat:0,strafe:random()>.5?1:-1,change:0,stuck:0,stage:0,runTime:0,foot:0,plan:0,evade:0,react:0,carrying:false});
@@ -209,24 +231,28 @@ window.Match=class Match{
    b.foot+=step;
    if(b.foot>1.78&&b.y===0){b.foot=0;if(dist(this.me,b)<12)this.emit('step',b)}
  }
- skill(b){return (b.team===this.side?this.cfg.allyLevel:this.cfg.enemyLevel)??this.cfg.level??1}
+ skill(b){return clamp(((b.team===this.side?this.cfg.allyLevel:this.cfg.enemyLevel)??this.cfg.level??1)|0,0,2)}
  perceive(b){
-   const level=this.skill(b);
+   const level=this.skill(b),ai=tactics[level];
    let best=1e5,e=null;
    for(const a of this.people){
      if(a.hp<=0||a.team===b.team||a.immune>0)continue;
      const d=dist(a,b);
-     if(d>48||d>4&&cos(b.yaw-aim(b,a))<.22&&a!==b.target)continue;
+     if(d>ai.range||d>4&&cos(b.yaw-aim(b,a))<ai.cone&&a!==b.target)continue;
      if(this.grenades?.blocked(b,a)||this.nav.trace(b,a,1.56,1.48+a.y)<1)continue;
-     const score=d+(a===b.target?-5:0)+a.hp*.038;
+     const priority=this.ops?.bomb.actor===a?10:a.carrying?2:0;
+     const score=d+(a===b.target?-5:0)+(a.hp+a.shield)*(.032+.01*level)-priority*level;
      if(score<best){best=score;e=a}
    }
    if(e){
      this.ops?.spot(b,e);
-     if(e!==b.target)b.react=this.time+[.345,.29,.245][level]+random()*.22;
+     if(e!==b.target){
+       const warned=b.mem&&this.time-b.heard<1.6&&dist(e,b.mem)<3;
+       b.react=this.time+(ai.react+random()*ai.jitter)*(warned?1-.1*level:1);
+     }
      b.seen=this.time;b.mem={x:e.x,z:e.z};b.heard=this.time;
      // Nearby teammates can act on callouts, but still need their own line of sight.
-     if(!b.target)for(const mate of this.people)if(mate!==b&&mate.hp>0&&mate.team===b.team&&!mate.human&&!mate.target&&dist(mate,b)<14){
+     if(!b.target)for(const mate of this.people)if(mate!==b&&mate.hp>0&&mate.team===b.team&&!mate.human&&!mate.target&&dist(mate,b)<14+level*3){
        mate.mem={...b.mem};mate.heard=this.time;mate.plan=0;
      }
    }
@@ -234,14 +260,11 @@ window.Match=class Match{
    if(b.mem&&(this.time-b.heard>5.5||dist(b,b.mem)<1.4&&!e)){b.mem=null;b.plan=0}
  }
  cover(b,e){
-   let best=1e5,place=null;
-   for(const n of this.nav.list){
-     const d=(n.x-b.x)**2+(n.z-b.z)**2;
-     if(d<2||d>45||d>best||this.nav.trace(n,e)===1)continue;
-     if(this.nav.trace(b,n,0,0,.39)<1)continue;
-     best=d;place=n;
+   const place=this.nav.coverPoint(b,e);
+   if(place){
+     const level=this.skill(b);
+     b.goal=place;b.path=[place];b.retreat=this.time+max(b.reload,1.55-.16*level);b.evade=this.time+5-.58*level;
    }
-   if(place){b.goal=place;b.path=[place];b.retreat=this.time+1.6;b.evade=this.time+5}
  }
  plan(b){
    let v=b.mem;
@@ -258,23 +281,24 @@ window.Match=class Match{
  bot(b,dt){
    if(b.blind>.12){b.target=null;b.think=.1;b.motion=0;return}
    if(b.target&&this.grenades?.blocked(b,b.target))b.target=null;
+   const level=this.skill(b),ai=tactics[level];
    b.think-=dt;
-   if(b.think<=0){b.think=[.12,.10,.085][this.skill(b)]+random()*.05;this.perceive(b)}
+   if(b.think<=0){b.think=ai.scan+random()*.045;this.perceive(b)}
    const e=b.target&&b.target.hp>0?b.target:null;
    if(this.ops&&this.ops.bot(b,dt,e))return;
-   if(e&&(b.hp<=36||b.reload>0)&&this.time>(b.evade||0)){
+   if(e&&(b.hp<=ai.cover&&e.hp>b.hp*.67||b.reload>0)&&this.time>(b.evade||0)){
      b.evade=this.time+1;this.cover(b,e);
    }
    let dx=0,dz=0,a=null;
    if(e&&b.retreat<this.time){
       const d=dist(b,e);a=aim(b,e);
-      if(this.time>b.change){b.change=this.time+.48+random()*.87;b.strafe*=-1}
+      if(this.time>b.change){b.change=this.time+.49+random()*(.87-.13*level);b.strafe*=-1}
       const approach=d>16?(b.team&&this.ops?2.16:1.35):d<5?-1.5:.05;
-      dx=sin(a)*approach+cos(a)*b.strafe*1.72;dz=-cos(a)*approach+sin(a)*b.strafe*1.72;
+      dx=sin(a)*approach+cos(a)*b.strafe*ai.strafe;dz=-cos(a)*approach+sin(a)*b.strafe*ai.strafe;
       if(!this.nav.open(b.x+dx*.2,b.z+dz*.2))b.change=0;
       if(this.time>=b.react&&abs(wrap(a-b.yaw))<.15&&!b.cool&&!b.reload&&this.nav.trace(b,e,1.55,1.5+e.y)===1){
         this.fire(b,e);
-        if(++b.burst>=3+Math.floor(random()*4)){b.cool+=.17+random()*.21;b.burst=0}
+        if(++b.burst>=3+Math.floor(random()*4)){b.cool+=ai.rest+random()*.16;b.burst=0}
       }
    }else{
       b.runTime+=dt;
@@ -285,13 +309,13 @@ window.Match=class Match{
       while(b.path.length&&dist(b,b.path[0])<.27)b.path.shift();
       if(b.path.length){
         const walk=aim(b,b.path[0]);
-        a=walk;
+        a=e&&level&&b.retreat>this.time?aim(b,e):walk;
         const speed=b.retreat>this.time?4.7:3.4+(b.slot%3)*.33;
         dx=sin(walk)*speed;dz=-cos(walk)*speed;
       }else if(e)a=aim(b,e);
       if(!e&&b.ammo[b.type]<10)this.reload(b);
    }
-   if(a!==null)b.yaw+=clamp(wrap(a-b.yaw),-dt*5.2,dt*5.2);
+   if(a!==null)b.yaw+=clamp(wrap(a-b.yaw),-dt*ai.turn,dt*ai.turn);
    this.move(b,dx*dt,dz*dt,dt);
  }
  player(b,dt,c){
@@ -333,10 +357,11 @@ window.Match=class Match{
    if(target){
      const d=dist(b,target),level=this.skill(b);
      const holding=this.ops&&b.team===0&&b.post&&dist(b,b.post)<4;
-     const error=[.732,.68,.634][level]*(.60+d*.029)*(holding?.94:1);
+     const ai=tactics[level];
+     const error=ai.error*(.60+d*.029)*(holding?.94:1);
      yaw=aim(b,target)+((random()+random())-1)*error*2.7/d;
      pitch=atan2(1.29+target.y-y+((random()+random())-1)*error*1.95,d);
-     damage=17;
+     damage=20;
    }else if(!blade&&!w.pellets){
      const spread=w.spread*(1+b.motion*1.1+b.y*.6)*(1-b.ads*.83);
      yaw+=(random()-.5)*spread;pitch+=(random()-.5)*spread;
@@ -386,6 +411,9 @@ window.Match=class Match{
  }
  damage(v,b,amount,head,weapon=b.type){
    if(!v.hp)return;
+   // A single hit cannot eliminate a fresh bot. Shotgun pellets are grouped
+   // per target before this point and grenades use this same damage path.
+   if(!v.human&&v.hp===100)amount=min(95,amount);
    const absorbed=min(v.shield,amount);v.shield-=absorbed;v.hp=max(0,v.hp-amount+absorbed);
    if(v.remote){this.netEvent?.('hurt',aim(v,b))}
    else if(v===this.me){this.hurt=.38;this.from=aim(v,b);this.emit('hurt')}

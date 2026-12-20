@@ -8,19 +8,20 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TemaRush">
 <title>TemaRush • 5 на 5</title>
-<link rel="manifest" href="manifest.webmanifest?v=5">
-<link rel="apple-touch-icon" href="icon-192.png?v=5">
-<link rel="icon" href="icon-192.png?v=5" type="image/png">
+<link rel="manifest" href="manifest.webmanifest?v=6">
+<link rel="apple-touch-icon" href="icon-192.png?v=6">
+<link rel="icon" href="icon-192.png?v=6" type="image/png">
 <link rel="preload" href="rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="lobby.webp" as="image">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="buy.css?v=5">
-<link rel="stylesheet" href="cases.css?v=5">
-<link rel="stylesheet" href="upgrade.css?v=5">
-<link rel="stylesheet" href="utility.css?v=5">
-<link rel="stylesheet" href="party.css?v=5">
-<link rel="stylesheet" href="collection.css?v=5">
-<link rel="stylesheet" href="promo.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="buy.css?v=6">
+<link rel="stylesheet" href="cases.css?v=6">
+<link rel="stylesheet" href="upgrade.css?v=6">
+<link rel="stylesheet" href="utility.css?v=6">
+<link rel="stylesheet" href="party.css?v=6">
+<link rel="stylesheet" href="collection.css?v=6">
+<link rel="stylesheet" href="promo.css?v=6">
+<link rel="stylesheet" href="goals.css?v=6">
 </head>
 <body>
 <div id="menu">
@@ -30,6 +31,7 @@
   <button data-tab="lobby" class="selected"><i data-i="home"></i>Лобби</button>
   <button data-tab="inventory"><i data-i="box"></i>Инвентарь</button>
   <button data-tab="market"><i data-i="cart"></i>Рынок</button>
+  <button data-tab="goals" id="goal-tab"><i data-i="rank"></i>Цели</button>
   <button data-tab="promo"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM15 5v2m0 4v2m0 4v2M6.5 12h5m-2.5-2.5v5"/></svg></i>Промокоды</button>
  </nav>
  <div class="topright">
@@ -74,13 +76,20 @@
  </div>
  <button id="kit" title="Избранное оружие"></button>
 </section>
+<section id="goals" hidden>
+ <div class="gl-wrap">
+  <div class="gl-head"><div class="gl-title"><div class="edition"><span></span>Сезон 01 <b></b> Линия огня</div>
+  <h2>Цели</h2></div><div class="gl-tally"><small>Награды получены</small><strong id="gl-count"></strong></div></div>
+  <div id="gl-list"></div>
+ </div>
+</section>
 <section id="promo" hidden>
  <div class="pr-layout">
   <article class="pr-card">
    <div class="edition"><span></span>TemaRush <b></b> Сезон 01</div>
    <h2>Промокоды</h2>
    <form id="pr-form" autocomplete="off">
-    <label for="pr-code">Введи код, чтобы получить монеты</label>
+    <label for="pr-code">Введи код, чтобы получить награду</label>
     <div class="pr-enter"><input id="pr-code" type="text" placeholder="Твой промокод" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" enterkeyhint="done"><button class="primary" type="submit">Активировать</button></div>
     <div id="pr-status" role="status" aria-live="polite"></div>
    </form>
@@ -116,11 +125,11 @@
 </main>
 <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
 <div id="toast" hidden></div>
-<div id="rotate"><img src="icon-192.png?v=5" alt=""><i data-i="rotate"></i><b>Поверни телефон</b><span>Игра работает горизонтально</span><button class="primary" id="turn">На весь экран</button></div>
-<script src="audio.js?v=5"></script><script src="arsenal.js?v=5"></script>
-<script src="port.js?v=5"></script><script src="canyon.js?v=5"></script><script src="newyork.js?v=5"></script><script src="grenades.js?v=5"></script><script src="soldier.js?v=5"></script>
-<script src="renderer.js?v=5"></script><script src="cpu.js?v=5"></script><script src="objective.js?v=5"></script><script src="sim.js?v=5"></script>
-<script src="menu.js?v=5"></script><script src="radio.js?v=5"></script><script src="buy.js?v=5"></script>
-<script src="cases.js?v=5"></script><script src="upgrade.js?v=5"></script><script src="direct.js?v=5"></script><script src="promo.js?v=5"></script><script src="lan.js?v=5"></script><script src="relay.js?v=5"></script><script src="party.js?v=5"></script>
-<script src="utility.js?v=5"></script><script src="duo.js?v=5"></script><script src="game.js?v=5"></script>
+<div id="rotate"><img src="icon-192.png?v=6" alt=""><i data-i="rotate"></i><b>Поверни телефон</b><span>Игра работает горизонтально</span><button class="primary" id="turn">На весь экран</button></div>
+<script src="audio.js?v=6"></script><script src="arsenal.js?v=6"></script>
+<script src="port.js?v=6"></script><script src="canyon.js?v=6"></script><script src="newyork.js?v=6"></script><script src="chernobyl.js?v=6"></script><script src="grenades.js?v=6"></script><script src="soldier.js?v=6"></script>
+<script src="renderer.js?v=6"></script><script src="cpu.js?v=6"></script><script src="objective.js?v=6"></script><script src="sim.js?v=6"></script>
+<script src="menu.js?v=6"></script><script src="radio.js?v=6"></script><script src="buy.js?v=6"></script>
+<script src="cases.js?v=6"></script><script src="upgrade.js?v=6"></script><script src="direct.js?v=6"></script><script src="promo.js?v=6"></script><script src="goals.js?v=6"></script><script src="lan.js?v=6"></script><script src="relay.js?v=6"></script><script src="party.js?v=6"></script>
+<script src="utility.js?v=6"></script><script src="duo.js?v=6"></script><script src="game.js?v=6"></script>
 </body></html>

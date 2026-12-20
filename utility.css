@@ -1,14 +1,11 @@
-/* The shop uses a fixed third row for equipment, leaving the two gun rows flexible. */
-.buyPanel .buyGrid{grid-template-rows:repeat(2,minmax(0,1fr))}
-.buyPanel .buyGrid button{grid-template-rows:auto minmax(0,1fr) auto}
-.buyPanel .buyGrid button .sample{min-height:0;overflow:hidden}
+/* Equipped grenade finishes are shown both here and on the throw buttons. */
 .buyUtility{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:min(1.6vh,14px);margin-top:min(1.6vh,14px);flex:none}
 .buyUtility button{
   min-width:0;height:clamp(35px,7.8vh,60px);padding:0 min(1.2vw,1.2em);gap:.62em;
   justify-content:flex-start;background:linear-gradient(115deg,#273748,#151e28);
   border:1px solid #9ebac54d;border-radius:3px;
 }
-.buyUtility button svg{height:63%;width:1.75em;flex:none}
+.buyUtility button svg{height:87%;width:2.2em;flex:none;filter:drop-shadow(0 1px 2px #000b)}
 .buyUtility button b{margin-left:auto;color:#9cecc9;font-size:.95em}
 .buyUtility button:disabled b{color:#ffac98}
 .buyUtility button.selected{border-color:var(--hot);background:linear-gradient(115deg,#483023,#211e1c);box-shadow:inset 0 0 0 1px var(--hot)}
@@ -18,7 +15,6 @@
 @media(max-height:400px){
   .buyPanel .buyTitle{margin-bottom:1vh}
   .buyPanel .buyFoot{padding-top:1.45vh}
-  .buyPanel .buyGrid button{padding:1vh 1vw;gap:.1em}
   .buyUtility button{height:36px}
 }
 @media(max-width:620px){
@@ -51,7 +47,8 @@
   pointer-events:auto;
 }
 #utilityDock button[aria-disabled=true]{opacity:.56}
-#utilityDock svg{height:66%;width:calc(.52 * var(--size));filter:drop-shadow(0 1px 2px #0006)}
+#utilityDock svg{height:85%;width:calc(.78 * var(--size));flex:none;filter:drop-shadow(0 1px 2px #000a)}
+#utilityDock button:before{content:'';position:absolute;inset:23% auto 23% 0;width:2px;background:var(--utility-color);border-radius:1px}
 #utilityDock kbd{font:inherit;color:#fff}
 #utilityDock small{position:absolute;right:.28em;bottom:.13em;font-size:.84em}
 .utilityTouch #utilityDock kbd{display:none}

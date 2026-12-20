@@ -14,7 +14,10 @@
     shotgun:[.755, 134, 49, .92, .33, .316],
     lmg:    [.334, 172, 65, .73, .19, .046],
     dmr:    [.605, 248, 88, .85, .26, .084],
-    heavy:  [.51, 185, 57, .88, .23, .102]
+    heavy:  [.51, 185, 57, .88, .23, .102],
+    carbine:[.375, 224, 85, .72, .19, .055],
+    vector: [.237, 291, 116, .56, .12, .031],
+    scout:  [.734, 188, 63, .93, .26, .167]
   };
   function make(name, duration, compose) {
     const buf = audio.createBuffer(1, Math.ceil(duration * rate), rate);
@@ -61,6 +64,34 @@
   function bake() {
     for (const [name, [len, high, low, power, echo, bolt]] of Object.entries(guns)) {
       make(name, len, (noise, note, latch) => {
+        if (name === 'carbine') {
+          noise(0, .026, 1.28, 9850, 960);
+          noise(.002, .137, 2.15, 3220, 198);
+          note(.003, .129, .79, high, low, .0008);
+          noise(.01, .345, 1.87, 876, 97);
+          latch(bolt, .43, 1160);
+          return;
+        }
+        if (name === 'vector') {
+          // Short, light transients leave a space between fast shots.
+          noise(0, .016, 1.28, 9330, 1450);
+          noise(.001, .084, 2.1, 2680, 175);
+          note(.001, .083, .78, high, low, .0005);
+          noise(.007, .218, 1.74, 862, 116);
+          latch(bolt, .38, 1670);
+          return;
+        }
+        if (name === 'scout') {
+          noise(0, .029, 1.59, 10730, 782);
+          noise(.002, .168, 2.7, 2680, 160);
+          note(.003, .31, .87, high, low, .0006);
+          note(.004, .16, .43, 495, 179);
+          noise(.005, .53, 2.43, 710, 65);
+          noise(.142, .56, 1.1, 1680, 144);
+          latch(bolt, .72, 958);
+          latch(bolt + .11, .38, 1347);
+          return;
+        }
         if (name === 'shotgun') {
           // Rolling low report, then the two strokes of the pump.
           noise(0, .076, 1.41, 8930, 340);

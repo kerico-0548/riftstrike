@@ -6,7 +6,10 @@
     ['Токсин',  '#a6ee32',  550, 'sniper10 rifle36 shotgun6 knife28 smg6 gloves6', [18,19,19,16,16,12]],
     ['Пульсар', '#bf7aff', 1000, 'sniper2 rifle16 heavy2 knife17 smg11 rifle11',   [32,25,24,12,5,2]],
     ['Магма',   '#ff523b', 1800, 'pistol23 shotgun18 smg18 rifle18 gloves23 knife38',[22,18,19,21,13,7]],
-    ['Империя', '#ffbc38', 3000, 'smg9 rifle9 knife9 lmg9 sniper9 knife27',         [19,19,20,21,15,6]]
+    ['Империя', '#ffbc38', 3000, 'smg9 rifle9 knife9 lmg9 sniper9 knife27',         [19,19,20,21,15,6]],
+    ['Реактор', '#f4ef53',25000, 'frag64 vector18 pistol-neymris shotgun-neymris smoke-atlas carbine-franklin',[34,30,20,11,4,1]],
+    ['Атлас',   '#9e86ff',50000, 'carbine61 heavy-neymris dmr-neymris flash-atlas scout-atlas gloves-atlas',[36,34,18,8,3,1]],
+    ['Франклин','#45e8b3',100000,'scout63 rifle-neymris knife-neymris frag-franklin rifle-franklin knife-franklin',[22,44,24,7,2,1]]
   ].map(([name,color,price,list,odds],i)=>({name,color,price,ids:list.split(' '),odds,i}));
   const substitutes={lmg15:'smg5',dmr28:'sniper18',shotgun6:'pistol27',heavy2:'smg26',shotgun18:'smg21',lmg9:'pistol9'};
   const prizes=c=>c.ids.map(id=>byID[id] || byID[substitutes[id]]);
@@ -15,10 +18,14 @@
     'M0 -16L7 -5L-7 -5Z M-4 0L-11 12H-22L-13 -4Z M4 0L11 12H22L13 -4Z M0 4L6 14H-6Z',
     'M0 -17L4 -5L19 0L4 5L0 17L-4 5L-19 0L-4 -5Z',
     'M-2 -17Q1 -10 -10 -3L-10 -9Q-24 7 -5 15Q-10 9 2 0L1 8L6 6Q10 10 6 15Q20 9 13 -7L9 -2Q8 -13 -2 -17Z',
-    'M-19 -9L-8 -2L0 -14L8 -2L19 -9L13 7H-13ZM-13 10H13V14H-13Z'
+    'M-19 -9L-8 -2L0 -14L8 -2L19 -9L13 7H-13ZM-13 10H13V14H-13Z',
+    'M-3 0a3 3 0 1 1 6 0a3 3 0 1 1-6 0ZM-18 0A18 18 0 0 1-9-15.59L-3-5.2A6 6 0 0 0-6 0ZM18 0A18 18 0 0 0 9-15.59L3-5.2A6 6 0 0 1 6 0ZM9 15.59A18 18 0 0 1-9 15.59L-3 5.2A6 6 0 0 0 3 5.2Z',
+    'M0-18L20 14H12L0-6L-8 7H-3L0 2L8 14H-20Z',
+    'M-20-4L-12-13H-7L-11-4L-4 9L-6-4L-3-13H3L6-4L4 9L11-4L7-13H12L20-4L0 17Z'
   ];
   function renderCase({i,color}){
     const ref='cr'+i,fill=id=>'url(#'+ref+id+')';
+    const accent=i===6?'#97efff':i===7?'#ffc963':color;
     const ramp=(id,stops,xy='x2="0" y2="1"')=>`<linearGradient id="${ref+id}" ${xy}>${stops.map(([offset,s])=>`<stop offset="${offset}%" stop-color="${s}"/>`).join('')}</linearGradient>`;
     const repeat=(xs,draw)=>xs.map(draw).join('');
     return `<svg viewBox="0 0 240 165" class="cr-art" aria-hidden="true"><defs>
@@ -37,6 +44,10 @@
       <path d="M98 14H141" stroke="${fill('top')}" stroke-width="7"/>
       <rect x="11" y="46" width="191" height="96" rx="6" fill="${color}"/>
       <rect x="11" y="46" width="191" height="96" rx="6" fill="${fill('front')}" opacity=".58"/>
+      ${i<5?'':`<rect x="12" y="46" width="189" height="95" rx="6" fill="#08101c" opacity=".58"/>
+      <path d="M37 53H176M37 138H176M39 59H174" fill="none" stroke="${accent}" stroke-width="2"/>
+      ${repeat([0,1,2,3,4,5,6],n=>`<path d="M${76+n*9} 30l4 -6h5l-4 6Z" fill="${accent}"/>`)}
+      <path d="M69 121L104 64M142 121L107 64M69 102L93 63M142 102L119 63" fill="none" stroke="${color}" stroke-width="3"/>`}
       <path d="M15 61H199M15 130H199M15 86H199M15 94H199" stroke="#0a1018" stroke-opacity=".55" stroke-width="4"/>
       <path d="M13 46H198L226 25M13 83H199L228 60" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
       <path d="M14 79H199L228 55V64L199 88H13Z" fill="#080d16"/>
@@ -44,7 +55,7 @@
       ${repeat([45,145],x=>`<rect x="${x}" y="51" width="24" height="81" rx="5" fill="#111a24" stroke="#030810" stroke-width="3"/><rect x="${x+3}" y="59" width="18" height="46" rx="3" fill="${fill('lock')}"/><path d="M${x+5} 65h14v10h-14Z" fill="#0b121d"/><path d="M${x+5} 112h14v7h-14Z" fill="${color}"/><path d="M${x+6} 114h12" stroke="white"/>`)}
       <path d="M76 78L88 67H125L137 78V106L125 118H88L76 106Z" fill="#0b131e" stroke="#182432" stroke-width="6"/>
       <path d="M77 79L89 68H124L136 79V105L124 117H89L77 105Z" fill="none" stroke="${color}" stroke-width="2"/>
-      <path d="${sigils[i]}" transform="translate(107,93)" fill="${color}"/>
+      <path d="${sigils[i]}" transform="translate(107,93)" fill="${accent}"/>
       ${repeat([0,1,2,3,4],n=>`<path d="M${82+n*11} 136l5 -9h6l-5 9Z" fill="#101620"/>`)}
       <path d="M208 52L220 42V111L208 127Z" fill="${fill('iron')}" stroke="#101822" stroke-width="4"/>
       <path d="M208 61L219 52M208 69L219 60" stroke="${color}" stroke-width="4"/>
@@ -52,14 +63,14 @@
   }
   const money=n=>`<span class="cr-money">${coin}${fmt(n)}</span>`;
   const title=n=>n+money(data.coins);
-  const update=()=>{save();refresh();if(tab!=='lobby')listShop(true)};
+  const update=()=>{save();refresh();if(tab==='market'||tab==='inventory')listShop(true)};
   const style=c=>`--cr:${c.color};--aura:${c.color}44`;
   function showCases(){
     modal(title('Кейсы'),`<div class="cr-grid">${crates.map(c=>`
-      <button class="cr-pack" style="${style(c)}" data-crate="${c.i}">
+      <button class="cr-pack${c.i>=5?' cr-premium':''}" style="${style(c)}" data-crate="${c.i}">
       ${renderCase(c)}<b>${c.name}</b>${money(c.price)}
       </button>`).join('')}</div>
-      <p class="cr-note">Выбери кейс, чтобы увидеть скины и шансы. За повтор вернётся 80% цены скина на рынке.</p>`,true);
+      <p class="cr-note">Нажми на кейс, чтобы увидеть скины и шансы. За повтор вернётся 80% цены скина.</p>`,true);
     $('panel').classList.add('cr-panel');
     $('panel').querySelectorAll('[data-crate]').forEach(b=>b.onclick=()=>preview(crates[+b.dataset.crate]));
   }
@@ -73,6 +84,7 @@
           <div class="cr-info"><b>${c.odds[k]}%</b>${money(o.price)}</div>
           <div class="sample">${thumb(o)}</div>
           <span>${nameOf(o.type)}</span><strong>${o.name}</strong>
+          ${o.collection?'<em class="cr-series">'+o.collection+'</em>':''}
         </div>`).join('')}</div>
       <p class="cr-note">Внутри один случайный скин. За повтор вернётся 80% его цены на рынке.</p>
       <div class="row cr-actions"><button class="ghost" id="cr-back">Все кейсы</button>${openButton(c)}</div>`,true);
@@ -138,8 +150,8 @@
   }
   function result(c,o,duplicate,refund){
     const active=()=>data.eq[o.type]===o.id;
-    const upgrade=o.price>0&&o.id!=='rifle1'&&typeof window.showUpgrade==='function';
-    $('cr-summary').innerHTML=`<strong style="color:${colors[o.rarity]}">${nameOf(o.type)} · ${o.name}</strong>
+    const upgrade=o.price>0&&o.id!=='rifle1'&&typeof window.showUpgrade==='function'&&catalog.some(item=>item.price>o.price&&!data.owned.includes(item.id));
+    $('cr-summary').innerHTML=`<strong style="color:${colors[o.rarity]}">${nameOf(o.type)} · ${o.name}${o.collection?' · '+o.collection:''}</strong>
       <span>${duplicate?'Повтор · +'+money(refund):'В инвентаре · '+money(o.price)}</span>`;
     $('cr-actions').innerHTML=`
         <button class="ghost" id="cr-back">К кейсу</button>

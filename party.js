@@ -1,7 +1,7 @@
 // A session owns its signalling peers and exactly one data channel, including during play.
 (() => {
   'use strict';
-  const person='riftstrike-p4-', room='riftstrike-r4-', tag='rs-party-4';
+  const person='temarush-p6-', room='temarush-r6-', tag='tr-party-6';
   const digits=n=>String(10**(n-1)+Math.floor(Math.random()*9*10**(n-1)));
   const isID=x=>typeof x==='string'&&/^[1-9]\d{7}$/.test(x);
   const isCode=x=>typeof x==='string'&&/^[1-9]\d{5}$/.test(x);
@@ -104,7 +104,7 @@
       return '<button class="'+(primary?'primary':'ghost')+'" id="du-'+id+'">'+text+'</button>';
     }
     const click=(id,fn)=>{const b=$('du-'+id);if(b)b.onclick=fn};
-    const link=()=>location.origin+location.pathname+'?v=5#join='+code;
+    const link=()=>location.origin+location.pathname+'?v=6#join='+code;
     async function copy(value){
       try{await navigator.clipboard.writeText(value);notice('Скопировано')}
       catch{window.prompt('Скопируй приглашение',value)}
@@ -145,7 +145,7 @@
         input.value=entry=value;
         $('du-connect').textContent=isID(entry)?'Добавить':'Войти';
         $('du-note').textContent=note||(isID(entry)?'Заявку получит игрок с открытым окном «Игра с другом».':
-          isCode(entry)?'Нажми «Войти», чтобы отправить запрос хозяину комнаты.':lan?'Открой этот же адрес на втором телефоне и введи код из 6 цифр.':'6 цифр для комнаты, 8 для дружбы. Для входа по коду нужен интернет. P2P создаёт комнату с прямой связью.');
+          isCode(entry)?'Нажми «Войти», чтобы отправить запрос хозяину комнаты.':lan?'Открой этот же адрес на втором телефоне и введи код из 6 цифр.':'Код комнаты — 6 цифр, ID друга — 8. Для минимальной задержки оставь автоматическое подключение.');
       }
       input.oninput=()=>{note='';sync()};
       input.onkeydown=e=>{if(e.key==='Enter')$('du-connect').click()};
@@ -413,9 +413,9 @@
       playing=true;clearTimeout(timeout);closePanel();
       const {map,mode,allyLevel,enemyLevel}=config;
       const api={
-        get slow(){return !!conn?.slow},host,nick:other.nick,team:side(true),otherSide:side(false),map,mode,allyLevel,enemyLevel,
+        get slow(){return !!conn?.slow},get path(){return lan?'Wi-Fi':conn?.slow?'Сервер':'P2P'},host,nick:other.nick,team:side(true),otherSide:side(false),map,mode,allyLevel,enemyLevel,
         send:obj=>{if(conn?.open)conn.send(obj)},
-        buffered:()=>conn?.dataChannel?.bufferedAmount||0,
+        buffered:()=>conn?.backlog??conn?.dataChannel?.bufferedAmount??0,
         onData:fn=>{receive=fn;const frames=pending;pending=[];frames.forEach(fn)},
         onClose:fn=>{disconnected=fn},close:stop
       };

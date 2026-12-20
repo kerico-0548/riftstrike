@@ -1,6 +1,7 @@
 (() => {
  'use strict';
- const order=['smg','shotgun','rifle','dmr','lmg','sniper','pistol','heavy'];
+ const order=['smg','shotgun','vector','carbine','rifle','dmr','lmg','scout','sniper','pistol','heavy'];
+ const compact={smg:'ПП',vector:'ПП',dmr:'Марксман.',scout:'Лёгкая СВ',sniper:'Снайпер.',heavy:'Тяжёлый'};
  window.openBuy=(g,commit,leave)=>{
     const m=g.me,round=g.tdm&&!g.ready?'Возрождение':'Раунд '+g.round+' · до 8';
     const grenades=g.buyNade&&g.nadePrices&&m.nades&&g.kept.nades?UtilityHUD.all:[];
@@ -9,8 +10,8 @@
     modal('Закупка',`<div class="buyTitle"><span>${round} &nbsp; / &nbsp; ${maps[data.map]} &nbsp; / &nbsp; ${role}</span><b id="cash"></b></div>
       <div class="buyGrid">${order.map(k=>{
         const w=Weapons[k],o=current(k);
-        return `<button data-buy="${k}" style="${tone(o)}">
-          <div class="buyTop"><b>${w.name}</b><span>${classLabels[k]}</span></div>
+        return `<button type="button" data-buy="${k}" data-slot="${w.slot}" title="${w.name} · ${classLabels[k]} · ${w.max} патр." style="${tone(o)}">
+          <div class="buyTop"><b>${w.name}</b><span>${compact[k]||classLabels[k]}</span></div>
           <div class="sample">${thumb(o)}</div>
           <div class="buyBottom"><span>${ico('bullet')}${w.max}</span><b></b></div>
           ${k===data.primary?'<span class="favStar" title="Избранное">★</span>':''}</button>`
@@ -30,6 +31,7 @@
           const free=g.kept[w.slot]===k||!w.price;
           btn.disabled=!g.canBuy(k);
           btn.classList.toggle('selected',on);
+          btn.setAttribute('aria-pressed',String(on));
           btn.querySelector('.buyBottom b').textContent=on?'✓ Взято':free?(w.price?'Сохранено':'Бесплатно'):fmt(w.price)+' кр.';
        }
        $('buyKit').textContent=[m.primary,m.secondary,'knife'].filter(Boolean).map(nameOf).join('  /  ');

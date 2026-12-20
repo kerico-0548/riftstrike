@@ -1,9 +1,10 @@
-// The wheel uses 1,000 equally sized outcomes. The dial, labels and roll
+// The wheel uses 10,000 equally sized outcomes. The dial, labels and roll
 // all use the same integer threshold, including the displayed rounding.
 (() => {
   const eligible=o=>o && o.price>0 && o.id!=='rifle1';
-  const threshold=(src,dst)=>Math.round(900*src.price/dst.price);
-  const percent=n=>(n/10).toFixed(1).replace('.',',')+'%';
+  const steps=10000;
+  const threshold=(src,dst)=>Math.round(.9*steps*src.price/dst.price);
+  const percent=n=>String(n/100).replace('.',',')+'%';
   const title=o=>nameOf(o.type)+' · '+o.name;
   const worth=o=>'<span class="up-cost">'+coin+' '+fmt(o.price)+'</span>';
   const ascending=(a,b)=>a.price-b.price;
@@ -74,7 +75,7 @@
             <option value="">Все типы</option>
             ${filters.map(t=>'<option value="'+t+'">'+nameOf(t)+'</option>').join('')}
           </select>
-          ${isSource?'':'<select id="upOdds" aria-label="Шанс улучшения"><option value="">Все шансы</option><option value="high">От 60%</option><option value="mid">30–59,9%</option><option value="low">До 30%</option></select>'}
+          ${isSource?'':'<select id="upOdds" aria-label="Шанс улучшения"><option value="">Все шансы</option><option value="high">От 60%</option><option value="mid">30–59,99%</option><option value="low">До 30%</option></select>'}
           <select id="upOrder" aria-label="Сортировка по цене">
             <option value="asc">Дешевле</option>
             <option value="desc">Дороже</option>
@@ -83,7 +84,7 @@
         <div id="upList" class="up-list"></div>`);
       const grid=$('upList');
       const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
-      const odds={high:n=>n>=600,mid:n=>n>=300&&n<600,low:n=>n<300};
+      const odds={high:n=>n>=6000,mid:n=>n>=3000&&n<6000,low:n=>n<3000};
       function populate(){
         observer?.disconnect();
         const type=$('upType').value,match=odds[$('upOdds')?.value],query=normalize($('upFind').value);
@@ -93,7 +94,7 @@
         $('upCount').textContent=rows.length===list.length?String(list.length):rows.length+' из '+list.length;
         // All matches have a fixed-size button immediately. Defer only the detailed SVGs.
         grid.innerHTML=rows.map(o=>`
-            <button data-upgrade="${o.id}" class="up-item ${o===chosen?'picked':''}${o.skin.neymris?' neymris':''}" style="${tone(o)}">
+            <button data-upgrade="${o.id}" class="up-item ${o===chosen?'picked':''}${finishClass(o)}" style="${tone(o)}">
               <span>${nameOf(o.type)}${o.collection?' · '+o.collection:''}</span>
               <div class="sample"></div>
               <strong>${o.name}</strong>
@@ -139,7 +140,7 @@
     }
     function card(o,source){
       if(!o)return '<div class="up-unavailable">Нет более дорогих скинов. Выбери другой исходный скин.</div>';
-      return `<button id="${source?'upSrc':'upDst'}" class="up-card" style="${tone(o)}"
+      return `<button id="${source?'upSrc':'upDst'}" class="up-card${finishClass(o)}" style="${tone(o)}"
         aria-label="Сменить ${source?'исходный':'желаемый'} скин, ${title(o)}">
         <span class="up-label">${source?'Твой скин':'Цель с рынка'}${ico('swap')}</span>
         <div class="sample">${thumb(o)}</div>
@@ -151,7 +152,7 @@
       screen('Апгрейд',`
         <div class="up-stage">
           ${card(src,true)}
-          <div class="up-dial" style="--pct:${chance/10}%">
+          <div class="up-dial" style="--pct:${chance/100}%">
             <div class="up-needle" aria-hidden="true"></div>
             <div id="upCenter"><small>Шанс</small><b>${dst?percent(chance):'—'}</b></div>
           </div>${card(dst,false)}
@@ -192,7 +193,7 @@
         window.showUpgrade();return;
       }
       spinning=true;Sfx.play('upgrade');
-      const roll=Math.floor(Math.random()*1000), won=roll<chance;
+      const roll=Math.floor(Math.random()*steps), won=roll<chance;
       summary=won?'Получен скин '+title(dst):'Потерян скин '+title(src);
       // Resolve and persist before starting the animation. Closing the dialog
       // or leaving the page cannot cancel a completed exchange.
@@ -208,7 +209,7 @@
       const needle=$('panel').querySelector('.up-needle');
       const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2450;
       needle.style.transition='transform '+duration+'ms cubic-bezier(.15,.55,.09,1)';
-      needle.style.transform='rotate('+(1080+(roll+.5)*.36)+'deg)';
+      needle.style.transform='rotate('+(1080+(roll+.5)*360/steps)+'deg)';
       finishTimer=setTimeout(()=>{
         if(closed||!needle.isConnected)return;
         spinning=false;

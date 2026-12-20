@@ -14,6 +14,43 @@
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); ctx.fill();
   };
+  // Only accept a known finish for this model. Never use colours, SVG or URLs from a peer.
+  function coating(kind, id) {
+    if (typeof id !== 'string' || id.length > 30 || typeof byID === 'undefined' || !Object.hasOwn(byID,id)) return;
+    const o = byID[id];
+    return o.type === kind && !o.skin?.exclusive ? o : undefined;
+  }
+  function shell(a,p,x,y,r) {
+    const skin = coating(p.kind,p.paint)?.skin;
+    const base=skin?.base || '#18212d', accent=skin?.accent || colors[p.id], trim=skin?.trim || '#e5f2fb';
+    const premium=skin?.atlas || skin?.franklin;
+    if (r<5) {
+      disc(a,x,y,r+1,accent);
+      disc(a,x,y,r*.82,base);
+      disc(a,x-r*.28,y-r*.25,r*.35,trim);
+      return;
+    }
+    // A rotating canister and pull ring at close range. The fuse ring keeps its type colour.
+    a.save();a.translate(x,y);a.rotate((fuse[p.id]-p.life)*7.5);a.scale(r,r);
+    const w=p.id===0 ? .81 : .59;
+    a.fillStyle=base;a.strokeStyle='#05111c';a.lineWidth=.14;
+    a.beginPath();a.moveTo(-w*.66,-.66);a.lineTo(w*.66,-.66);a.lineTo(w,-.37);
+    a.lineTo(w,.57);a.lineTo(w*.72,.87);a.lineTo(-w*.72,.87);a.lineTo(-w,.57);
+    a.lineTo(-w,-.37);a.closePath();a.fill();a.stroke();
+    a.fillStyle=accent;a.fillRect(-w,-.33,2*w,.22);a.fillRect(-w,.42,2*w,.13);
+    a.fillStyle=trim;a.fillRect(-w*.7,-.63,.13,1.42);a.fillRect(-w*.51,-.89,w*.98,.22);
+    a.lineWidth=.095;a.strokeStyle=trim;
+    a.beginPath();a.moveTo(-.21,-.95);a.lineTo(.48,-.95);a.lineTo(w+.13,-.29);a.stroke();
+    a.beginPath();a.arc(-.46,-.9,.22,0,PI*2);a.stroke();
+    a.fillStyle=premium?trim:accent;
+    if(premium){
+      a.translate(.05,.15);a.rotate(PI/4);a.fillRect(-.18,-.18,.36,.36);
+    }else{
+      a.fillRect(skin?.pattern%2 ? .1 : -.09,-.015,.15,.38);
+      if(p.id===0)a.fillRect(.43,-.015,.12,.38);
+    }
+    a.restore();
+  }
   // Cached layers keep large smoke clouds cheap to draw on touch screens.
   let vapor;
   function smokeSprite() {
@@ -50,7 +87,7 @@
       this.clouds = [];
       for (const b of this.g.people) b.blind = 0;
     }
-    throw(b, kind) {
+    throw(b, kind, paint) {
       const g = this.g, id = kinds.indexOf(kind), owner = g.people.indexOf(b);
       if (id < 0 || owner < 0 || !b || !(b.hp > 0) || !(b.nades?.[kind] >= 1)
         || b.reload > 0 || b.cool > 0 || g.shopping || g.finished || g.pauseTime > 0 || g.ready > 0
@@ -58,7 +95,8 @@
       const pitch = clamp((b.pitch || 0) + .21, -1.32, 1.34);
       const speed = 16.8 * cos(pitch);
       // Start on the player's axis, so a nearby wall cannot be skipped at spawn.
-      const item = {id, kind, owner, x:b.x, y:eye(b) - .16, z:b.z,
+      const finish = coating(kind, b===g.me ? g.cfg?.eq?.[kind] : paint);
+      const item = {id, kind, owner, paint:finish?.id, x:b.x, y:eye(b) - .16, z:b.z,
         vx:sin(b.yaw) * speed, vz:-cos(b.yaw) * speed, vy:16.8 * sin(pitch),
         life:fuse[id], effect:false};
       b.nades[kind]--;
@@ -158,21 +196,28 @@
     // Flat integer records: kind/phase, centimetres, centiseconds, owner index.
     // Blind timers are sparse pairs. No projectile velocities or player objects on the wire.
     pack() {
-      const objects = [], blind = [];
-      for (const p of this.active) objects.push(p.id + (p.effect ? 3 : 0), round(p.x*100),
-        round(p.y*100), round(p.z*100), max(1, round(100*p.life)), p.owner);
+      const objects = [], blind = [], paint = [];
+      for (const p of this.active) {
+        if (p.paint && !p.effect && this.g.people[p.owner]===this.g.me) paint[objects.length/6]=p.paint;
+        objects.push(p.id + (p.effect ? 3 : 0), round(p.x*100),
+          round(p.y*100), round(p.z*100), max(1, round(100*p.life)), p.owner);
+      }
       this.g.people.forEach((b,i) => { if (b.blind > 0) blind.push(i, max(1, round(100 * b.blind))); });
-      return objects.length || blind.length ? [objects, blind] : null;
+      return paint.length ? [objects,blind,paint] : objects.length || blind.length ? [objects, blind] : null;
     }
     unpack(data) {
       this.reset();
       if (!data || !Array.isArray(data[0]) || !Array.isArray(data[1])) return;
-      const [objects, blind] = data;
+      const [objects, blind, paint] = data;
       for (let i = 0; i + 5 < objects.length; i += 6) {
         const code = objects[i], id = code % 3;
         if (!Number.isInteger(code) || code < 0 || code > 5) continue;
         const p = {id, kind:kinds[id], effect:code >= 3, x:objects[i+1]/100,
           y:objects[i+2]/100, z:objects[i+3]/100, life:objects[i+4]/100, owner:objects[i+5]};
+        if (!p.effect) {
+          const own = this.g.people[p.owner]===this.g.me;
+          p.paint = coating(p.kind,own ? this.g.cfg?.eq?.[p.kind] : paint?.[i/6])?.id;
+        }
         this.active.push(p);
         if (code === 5) this.clouds.push(p);
       }
@@ -181,9 +226,9 @@
         if (b && Number.isInteger(blind[i])) b.blind = clamp(blind[i+1]/100, 0, 2.48);
       }
     }
-    draw(a, project, w, h, u, view) {
+    draw(a, project, w, h, u, view, fieldOfView) {
       if (!view || (!this.active.length && !(view.blind > 0))) return;
-      const fov = 1.16 - (view.ads || 0) * (view.type === 'sniper' ? .78 : view.type === 'dmr' ? .54 : .34);
+      const fov = fieldOfView || 1.16 - (view.ads || 0) * (view.type === 'sniper' ? .78 : view.type === 'scout' ? .64 : view.type === 'dmr' ? .54 : .34);
       const lens = h / 2 / Math.tan(fov / 2);
       const visibility = (p, y) => this.g.nav.trace(view, p, eye(view), y) === 1;
       a.save();
@@ -193,9 +238,8 @@
         if (!screen || !visibility(p, p.y)) continue;
         const [x, y, depth] = screen, col = colors[p.id];
         if (!p.effect) {
-          const r = clamp(.115 * lens / depth, 2.2, u * 1.5);
-          disc(a, x, y, r + 1, col); disc(a, x, y, r * .8, '#17232d');
-          disc(a, x - r * .23, y - r * .23, r * .3, '#d6e5ec');
+          const r = clamp(.14 * lens / depth, 2.4, u * 1.85);
+          shell(a,p,x,y,r);
           a.lineWidth = max(1.7, u * .13); a.strokeStyle = col; a.beginPath();
           a.arc(x, y, r + .44 * u, -PI / 2, PI * 2 * p.life / fuse[p.id] - PI / 2);
           a.stroke();

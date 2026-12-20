@@ -3,7 +3,7 @@
 const {sin,cos,hypot}=Math;
 const parse=c=>parseInt(c.slice(1),16);
 class Mesh {
- constructor(){this.buf=[];this.dynamicShadows=true;}
+ constructor(name){this.buf=[];this.dynamicShadows=true;this.city=name==='newyork';}
  // Every actor pose, pack and case is cached once in the active backend.
  static movingObjects(cache,upload,draw){
    function get(key,make){
@@ -20,11 +20,28 @@ class Mesh {
        const f=dx*sa-dz*ca,depth=f*cp+dy*sp;
        if(depth < -2 || Math.abs(dx*ca+dz*sa)>(depth+2)*sx+2 ||
           Math.abs(dy*cp-f*sp)>(depth+2)*sy+2)continue;
-       const k=Math.round(b.stride*3),fire=b.flash>0;
-       const key=[b.team,b.slot,k,fire].join('/');
-       const pose=get(key,m=>soldier(m,b.team,k/3,fire,b.slot));
-       draw(pose,b.x,b.y||0,b.z,b.yaw);
-       if(b.carrying)draw(get('pack',backpack),b.x,b.y||0,b.z,b.yaw);
+       // Cache legs, torsos and arms independently. Firing only adds the tiny
+       // muzzle mesh. No combinations of pose × weapon × variant × flash.
+       const near=depth*sy<11.5;
+       const steps=near?5:2,stance=Math.round((b.stride||0)*steps);
+       const kit=soldier.rig(b.type),team=b.team,baseY=b.y||0;
+       const id=near?b.slot||0:0;
+       const q=team*2+Number(near),motion=b.motion||0,phase=b.phase||0;
+       const dyMove=-.032*Math.abs(b.stride||0),sway=.024*motion*sin(phase);
+       const chest=baseY+dyMove;
+       const tilt=Math.max(-.62,Math.min(.62,(b.pitch||0)*.8));
+       const slash=kit==='knife'&&b.swing>0?sin((1-Math.min(1,b.swing/.38))*Math.PI):0;
+       const tiltGun=tilt+(b.kick||0)*.073-(b.reload>0?.36:0)+motion*.019*cos(phase*2)-.58*slash;
+       const yaw=b.yaw+sway;
+       const armYaw=yaw+.25*slash;
+       const legs=get(100+q*12+stance,m=>soldier.lower(m,team,stance/steps,near));
+       const torso=get(200+q*12+id,m=>soldier.upper(m,team,id,near));
+       const hands=get(kit+q,m=>soldier.arms(m,team,kit,near));
+       draw(legs,b.x,baseY,b.z,b.yaw);
+       draw(torso,b.x,chest,b.z,yaw,tilt*.23);
+       draw(hands,b.x,chest,b.z,armYaw,tiltGun);
+       if(b.flash>0&&kit!=='knife')draw(get('flash'+kit,m=>soldier.spark(m,kit)),b.x,chest,b.z,armYaw,tiltGun);
+       if(b.carrying)draw(get('pack',backpack),b.x,chest,b.z,yaw,tilt*.23);
      }
      if(bomb){
        const key='case'+(bomb.planted?'P':'D')+(bomb.blink?'1':'0');
@@ -39,6 +56,8 @@ class Mesh {
      n=n.map(i=>i/l); if(n[1]<-.96)n[1]=1;
    }
    const x=parse(col);
+   // Masonry on warm brick façades, retaining stone trim and glazed towers.
+   if(this.city&&tex===4&&Math.abs(n[1])<.1&&(x>>16)>(x&255)*1.45)tex=8;
    for(const v of [a,b,c,a,c,d])this.buf.push(...v,((x>>16)&255)/255,((x>>8)&255)/255,(x&255)/255,...n,tex);
  }
  box(x,y,z,w,h,d,col,ay=0,ax=0,az=0,tex=0){
@@ -152,6 +171,20 @@ function surfaceAtlas(walls){
      }
    }
  }
+ // Alpha stores periodic chipped edges and hairline fractures. Sampling the
+ // same texel as the medium-scale noise adds no extra material texture.
+ const rng=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(let i=0;i<36;i++){
+   let x=rng()*256,y=rng()*256,theta=rng()*Math.PI*2;
+   const n=14+rng()*84;
+   for(let j=0;j<n;j++){
+     const ix=Math.floor(x)&255,iy=Math.floor(y)&255;
+     const at=4*(ix+iy*256)+3;
+     data[at]=Math.min(data[at],(rng()*.52+Math.abs(j/n-.5)*.8)*255);
+     if(j%5===0)theta+=(rng()-.5)*1.87;
+     x+=cos(theta)+(rng()-.5)*.84;y+=sin(theta)+(rng()-.5)*.84;
+   }
+ }
  for(const {x,z,w,d,h} of walls){
    const left=x-w/2,right=x+w/2,back=z-d/2,front=z+d/2;
    const pixel=v=>Math.min(255,Math.max(0,Math.floor(v*256/96+128)));
@@ -198,10 +231,12 @@ function sunlight(src){
  for(let i=0;i<src.length;i+=30)tri(i,i+10,i+20);
  return dst;
 }
+// Weather = cloud cover, dampness, direct sunlight, reflected warmth.
 const climates={
- port:{mist:[.86,.896,.947],sky:[.08,.424,.754],shade:[.373,.412,.45],range:118},
- canyon:{mist:[.969,.884,.78],sky:[.147,.486,.761],shade:[.64,.52,.423],range:128},
- newyork:{mist:[.84,.9,.946],sky:[.124,.451,.816],shade:[.30,.363,.447],range:127}
+ port:{mist:[.864,.902,.951],sky:[.064,.394,.726],shade:[.373,.412,.45],range:118,weather:[.036,.39,1.,.32]},
+ canyon:{mist:[.98,.852,.714],sky:[.105,.439,.739],shade:[.64,.52,.423],range:128,weather:[-.021,0,1.08,.72]},
+ newyork:{mist:[.956,.884,.802],sky:[.105,.407,.731],shade:[.30,.363,.447],range:127,weather:[.013,.61,1.,.61]},
+ chernobyl:{mist:[.849,.829,.762],sky:[.267,.418,.503],shade:[.277,.296,.302],range:140,weather:[.146,.84,.64,.31]}
 };
 const vert=`
 precision highp float;
@@ -209,13 +244,14 @@ attribute vec3 pos,col,norm;
 attribute float tex;
 uniform vec3 eye,offset,actorShade;
 uniform vec4 angles,view;
-uniform vec2 rot;
+uniform vec4 rot,weather;
 varying vec3 color,loc,normal;
 varying float distanceToEye,mode;
-vec3 turn(vec3 v){return vec3(v.x*rot.x-v.z*rot.y,v.y,v.z*rot.x+v.x*rot.y);}
+vec3 turn(vec3 v){v.yz=vec2(v.y*rot.z-v.z*rot.w,v.z*rot.z+v.y*rot.w);return vec3(v.x*rot.x-v.z*rot.y,v.y,v.z*rot.x+v.x*rot.y);}
 void main(){
  vec3 world=turn(pos)+offset;
- if(tex>6.5)world=vec3(world.x+.6*world.y,.021,world.z+.4*world.y);
+ bool projected=tex>6.5&&tex<7.5;
+ if(projected)world=vec3(world.x+.6*world.y,.021,world.z+.4*world.y);
  vec3 q=world-eye;
  vec3 n=turn(norm);
  normal=n;
@@ -223,10 +259,13 @@ void main(){
  float z=f*angles.z+q.y*angles.w;
  gl_Position=vec4((q.x*angles.x+q.z*angles.y)*view.x,(q.y*angles.z-f*angles.w)*view.y,z*1.0008-.12005,z);
  float sun=max(0.,dot(n,normalize(vec3(-.6,1.,-.4))));
- vec3 light=vec3(.665,.739,.848)+sun*vec3(.61,.47,.3)+.052*n.y;
+ vec3 light=vec3(.672,.746,.848)+sun*vec3(.57,.449,.309)*weather.z+.037*n.y;
+ light+=vec3(.065,.021,-.024)*weather.w*(1.-max(0.,n.y));
  float edge=clamp(1.-abs(dot(n,normalize(q))),0.,1.);
  vec3 rim=vec3(.073,.104,.129)*(edge*edge*edge)*(.55+sun);
- color=tex>6.5?actorShade:(tex>4.5?col:col*light+((tex<.5||tex>3.5)?rim:vec3(0.)));
+ bool unlit=tex>4.5&&tex<6.5;
+ color=projected?actorShade:(unlit?col:col*light+((tex<.5||tex>3.5)?rim:vec3(0.)));
+ if(tex>10.5)color+=rim*.68+vec3(.074,.093,.1)*max(0.,n.y);
  loc=world; distanceToEye=z; mode=tex;
 }`;
 const frag=`
@@ -235,28 +274,62 @@ varying vec3 color,loc,normal;
 varying float distanceToEye,mode;
 uniform sampler2D noiseMap,sunMap;
 uniform vec3 mist,eye,skyTint;
+uniform vec4 weather;
 uniform float fogRange;
 float seam(float x){return smoothstep(.49,.5,abs(fract(x)-.5));}
 void main(){
  vec3 c=color;
- vec2 uv=abs(normal.y)>.82?loc.xz:vec2(loc.x+loc.z,loc.y);
+ bool horizontal=abs(normal.y)>.82;
+ vec2 uv=horizontal?loc.xz:vec2(loc.x+loc.z,loc.y);
  float fade=clamp(1.18-distanceToEye*.029,0.,1.);
- if(mode>.5&&mode<4.5){
- float v=texture2D(noiseMap,uv*.28).r-.5;
- vec2 materialNoise=texture2D(noiseMap,uv*.043).rb-.5;
- float m=materialNoise.x,grain=materialNoise.y;
- if(mode<1.5){
-   vec2 panel=fract(uv/3.);
-   float spot=step(length(abs(panel-.5)-.443),.012);
-   c*=1.+v*.14+m*.125+grain*.20-(.17*max(seam(panel.x),seam(panel.y))+.18*spot)*fade;
- }else if(mode<2.5)c*=1.+.043*v+(.122*sin(uv.x*21.)-.14*smoothstep(.70,.94,sin(uv.x*21.+1.9)))*fade+m*.12+grain*.105;
- else if(mode<3.5)c*=1.+v*.285+m*.13+grain*.22;
- else{
-   float seamline=max(seam(uv.x/1.5),seam(uv.y/1.5));
-   vec3 refl=reflect(normalize(loc-eye),normal);
-   c*=1.+v*.067+m*.095-.14*seamline*fade;
-   c+=vec3(.056,.076,.099)*max(0.,refl.y);
- }
+ if((mode>.5&&mode<4.5)||(mode>7.5&&mode<10.5)){
+   vec4 fine=texture2D(noiseMap,uv*.28);
+   vec4 wear=texture2D(noiseMap,uv*.075);
+   float v=fine.r-.5,m=wear.r-.5,g=wear.b-.5;
+   float chip=(1.-wear.a)*fade;
+   float soot=(1.-smoothstep(.0,1.12+g,loc.y))*(horizontal?0.:1.);
+   float weathering=(.89+.44*weather.y);
+   c*=1.+v*.15+m*.13+g*.23-soot*.24*weathering;
+   if(mode<1.5){
+     vec2 panel=fract(uv/3.);
+     float spot=step(length(abs(panel-.5)-.443),.012);
+     float joint=max(seam(panel.x),seam(panel.y));
+     c*=1.-(.18*joint+.19*spot)*fade-chip*.39;
+     c+=.041*fade*max(seam(panel.x+.009),seam(panel.y+.009));
+   }else if(mode<2.5){
+     float rib=sin(uv.x*21.);
+     float rust=smoothstep(.43,.64,g+.51*m+.61*soot);
+     c*=1.+(.108*rib-.17*smoothstep(.70,.94,sin(uv.x*21.+1.9)))*fade;
+     c=mix(c,vec3(.39,.187,.086),rust*.55+chip*.33);
+   }else if(mode<3.5){
+     c*=1.+v*.154+g*.16-chip*.57;
+     if(horizontal&&weather.y>0.){
+       float puddle=smoothstep(.051,.144,g+.145*m+v*.028);
+       float grazing=1.-clamp((eye.y-loc.y)/max(1.,distanceToEye),.0,1.);
+       c=mix(c,c*.48+mist*(.18+.32*grazing),puddle*weather.y);
+     }
+   }else if(mode<4.5){
+     float seamline=max(seam(uv.x/1.5),seam(uv.y/1.5));
+     vec3 refl=reflect(normalize(loc-eye),normal);
+     c*=1.-.14*seamline*fade-chip*.19;
+     c+=vec3(.056,.076,.099)*max(0.,refl.y);
+   }else if(mode<8.5){
+     vec2 brick=uv*vec2(2.17,5.4);
+     brick.x+=.5*mod(floor(brick.y),2.);
+     vec2 a=abs(fract(brick)-.5);
+     float lime=smoothstep(.438,.496,max(a.x*.96,a.y));
+     float tone=texture2D(noiseMap,(floor(brick)+.5)/256.).r;
+     c*=1.+(tone-.5)*.24*fade;
+     c=mix(c,vec3(.558,.535,.468),lime*.81*fade);
+     c*=1.-.19*step(.844,fract(brick.y))*fade-.35*chip;
+   }else if(mode<9.5){
+     float rust=smoothstep(.035,.22,g+v*.085+soot*.28+m*.36);
+     c=mix(c,mix(vec3(.248,.104,.053),vec3(.59,.274,.129),.5+v),.79*rust);
+     c+=vec3(.138,.124,.091)*chip;
+   }else{
+     c*=1.02+g*.36+v*.18+(fine.b-.5)*.32;
+     c+=max(0.,normal.y)*vec3(.041,.062,.015);
+   }
  }
  if(mode>5.5&&mode<6.5){
    vec3 refl=reflect(normalize(loc-eye),normal);
@@ -264,39 +337,52 @@ void main(){
    float paneLight=texture2D(noiseMap,(floor(pane)+.5)/256.).r;
    float frame=step(.024,min(g.x,1.-g.x))*step(.022,min(g.y,1.-g.y));
    vec3 glass=mix(mist,skyTint,smoothstep(-.4,.85,refl.y));
-   c=mix(c*.44,mix(c,glass,.374+.16*refl.y)*(.74+paneLight*.38+g.y*.13),frame);
+   float cloud=texture2D(noiseMap,refl.xz*.17/max(.12,refl.y+.18)).b;
+   glass=mix(glass,mist,smoothstep(.428,.655,cloud)*.69);
+   float block=texture2D(noiseMap,vec2(floor((refl.x+refl.z)*24.),16.)/256.).r;
+   glass*=.65+.35*smoothstep(.024,.068,refl.y-block*.21);
+   c=mix(c*.41,mix(c,glass,.46+.11*refl.y)*(.74+paneLight*.38+g.y*.13),frame);
+   c+=vec3(.116,.096,.051)*step(.914,paneLight)*frame;
  }
- if(mode<4.5||(mode>5.5&&mode<6.5)){
-   vec2 proj=clamp(.5+(loc.xz+loc.y*vec2(.6,.4))/96.,.001,.999);
-   float blocker=texture2D(sunMap,proj).r*42.5-loc.y;
-   float occ=smoothstep(.28,.85,blocker);
+ if(mode<4.5||(mode>5.5&&mode<6.5)||mode>7.5){
+   vec2 proj=.5+(loc.xz+loc.y*vec2(.6,.4))/96.;
+   vec2 bounds=abs(proj-.5);
+   float blocker=texture2D(sunMap,clamp(proj,.001,.999)).r*42.5-loc.y;
+   float occ=smoothstep(.28,.85,blocker)*(1.-smoothstep(.46,.5,max(bounds.x,bounds.y)));
    if(loc.y<1.65){
      float contact=texture2D(noiseMap,clamp(.5+loc.xz/96.,.005,.995)).g;
      occ+=contact*(1.-smoothstep(.02,1.65,loc.y))*2.;
    }
-   c*=1.-min(occ,1.38)*vec3(.345,.287,.201);
+   c*=1.-min(occ,1.38)*vec3(.373,.301,.214)*(.48+.52*weather.z);
  }
  float haze=smoothstep(3.,fogRange,distanceToEye)*.82;
+ c+=.083*(c-.39)*clamp(1.-distanceToEye*.016,0.,1.);
  gl_FragColor=vec4(mix(c,mist,haze),1.);
 }`;
 const skyV=`attribute vec2 p; varying vec2 uv;void main(){uv=p;gl_Position=vec4(p,.99999,1.);}`;
 const skyF=`
 precision highp float;varying vec2 uv;
-uniform vec4 angles,view;uniform sampler2D noiseMap;uniform vec3 mist,skyTint;
+uniform vec4 angles,view,weather;uniform sampler2D noiseMap;uniform vec3 mist,skyTint;
 void main(){
  float fy=uv.y/view.y, fx=uv.x/view.x;
  float z=angles.z-fy*angles.w;
  vec3 dir=normalize(vec3(fx*angles.x+z*angles.y,fy*angles.z+angles.w,fx*angles.y-z*angles.x));
  vec3 c=mix(mist,skyTint,smoothstep(.0,.76,dir.y));
  vec2 q=dir.xz/max(.11,dir.y+.14);
- float a=texture2D(noiseMap,q*.185).b*.82+texture2D(noiseMap,q*.63+.11).b*.18;
- c=mix(c,mix(vec3(.8,.87,.951),vec3(1.,.988,.954),smoothstep(.46,.64,a)),smoothstep(.485,.694,a)*smoothstep(0.,.27,dir.y)*.86);
- float s=max(0.,dot(dir,normalize(vec3(-.64,.72,-.54))));
- gl_FragColor=vec4(c+vec3(1.,.78,.53)*(.34*pow(s,9.)+.52*pow(s,240.)+smoothstep(.9992,.9996,s)),1.);
+ float a=texture2D(noiseMap,q*.185).b*.82+texture2D(noiseMap,q*.63+.11).b*.18+weather.x;
+ float s=max(0.,dot(dir,normalize(vec3(-.6,1.,-.4))));
+ float density=smoothstep(.459,.66,a)*smoothstep(0.,.26,dir.y);
+ float lining=smoothstep(.44,.55,a)*(1.-smoothstep(.55,.65,a));
+ vec3 base=mix(vec3(.698,.789,.871),vec3(.97,.969,.932),smoothstep(.49,.72,a));
+ c=mix(c,base+vec3(.15,.118,.074)*lining,density*.93);
+ c+=vec3(.175,.089,.033)*weather.w*(1.-smoothstep(.01,.332,dir.y));
+ float disc=smoothstep(.99987,.999971,s);
+ float glow=(.315*pow(s,8.)+.53*pow(s,218.)+.89*disc)*weather.z;
+ gl_FragColor=vec4(c+vec3(1.,.803,.552)*glow*(1.-.62*density),1.);
 }`;
 window.createArena=(canvas,name,demolition=false)=>{
- const builder=name==='newyork'?buildNewYork:name==='port'?buildPort:buildCanyon;
- const mesh=new Mesh(),map=builder(mesh),climate=climates[name]||climates.port;
+ const builder=name==='chernobyl'?buildChernobyl:name==='newyork'?buildNewYork:name==='port'?buildPort:buildCanyon;
+ const mesh=new Mesh(name),map=builder(mesh),climate=climates[name]||climates.port;
  const sun=sunlight(mesh.buf);
  if(demolition)for(const site of map.sites||[])markSite(mesh,site);
  const data=surfaceAtlas(map.walls);
@@ -311,7 +397,7 @@ window.createArena=(canvas,name,demolition=false)=>{
      gl.attachShader(p,s);gl.deleteShader(s);
    }
    gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-   const u={};for(const k of ['angles','view','offset','eye','rot','mist','sunMap','skyTint','actorShade','fogRange'])u[k]=gl.getUniformLocation(p,k);
+   const u={};for(const k of ['angles','view','offset','eye','rot','mist','sunMap','skyTint','actorShade','fogRange','weather'])u[k]=gl.getUniformLocation(p,k);
    const a={};for(const k of ['pos','col','norm','tex','p'])a[k]=gl.getAttribLocation(p,k);
    return {p,u,a};
  }
@@ -331,8 +417,10 @@ window.createArena=(canvas,name,demolition=false)=>{
  gl.activeTexture(gl.TEXTURE0);gl.useProgram(main.p);
  gl.uniform1i(main.u.sunMap,1);gl.uniform3fv(main.u.actorShade,climate.shade);
  gl.uniform1f(main.u.fogRange,climate.range);
- function draw(m,x=0,y=0,z=0,r=0){
-   gl.uniform3f(main.u.offset,x,y,z);gl.uniform2f(main.u.rot,cos(r),sin(r));
+ function draw(m,x=0,y=0,z=0,r=0,pitch=0){
+   const a=cos(r),b=sin(r),c=cos(pitch),s=sin(pitch),pivot=1.35;
+   gl.uniform3f(main.u.offset,x+pivot*s*b,y+pivot*(1-c),z-pivot*s*a);
+   gl.uniform4f(main.u.rot,a,b,c,s);
    gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
    const {pos,col,norm,tex}=main.a;
    gl.vertexAttribPointer(pos,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(col,3,gl.FLOAT,false,40,12);
@@ -347,18 +435,20 @@ window.createArena=(canvas,name,demolition=false)=>{
    function use({p,u}){
      gl.useProgram(p); gl.uniform4f(u.angles,cos(yaw),sin(yaw),cos(pitch),sin(pitch));
      gl.uniform4f(u.view,fy*canvas.height/canvas.width,fy,0,0);gl.uniform3fv(u.mist,climate.mist);
-     gl.uniform3fv(u.skyTint,climate.sky);
+     gl.uniform3fv(u.skyTint,climate.sky);gl.uniform4fv(u.weather,climate.weather);
    }
-   use(sky);gl.disable(gl.DEPTH_TEST);
-   gl.bindBuffer(gl.ARRAY_BUFFER,bg.buffer);
-   gl.enableVertexAttribArray(sky.a.p);gl.vertexAttribPointer(sky.a.p,2,gl.FLOAT,false,0,0);
-   gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(sky.a.p);
+
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);use(main);
    gl.uniform3f(main.u.eye,x,y,z);
    for(const a of Object.values(main.a))if(a>=0)gl.enableVertexAttribArray(a);
    draw(level);
    objects(camera,actors,bomb,canvas.width/canvas.height);
    for(const a of Object.values(main.a))if(a>=0)gl.disableVertexAttribArray(a);
+   // Draw sky last, behind depth-tested geometry, to spare fragment work.
+   use(sky);
+   gl.bindBuffer(gl.ARRAY_BUFFER,bg.buffer);
+   gl.enableVertexAttribArray(sky.a.p);gl.vertexAttribPointer(sky.a.p,2,gl.FLOAT,false,0,0);
+   gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(sky.a.p);
  }
  function dispose(){
    buffers.forEach(b=>gl.deleteBuffer(b));gl.deleteTexture(tex);gl.deleteTexture(lightMap);

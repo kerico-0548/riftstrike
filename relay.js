@@ -83,6 +83,7 @@
      relay:true,open:false,
      get slow(){return !fast},
      get dataChannel(){return fast?dc:bus.ws},
+     get backlog(){return fast?dc.bufferedAmount:bus.ws.bufferedAmount+queued*1400},
      on(k,f){if(!handlers.has(k))handlers.set(k,[]);handlers.get(k).push(f);return c},
      send(obj){
        if(!c.open||closed)return;
@@ -104,7 +105,7 @@
    // A local data channel normally gives two phones on the same Wi-Fi lower latency.
    // If ICE fails, no user action is needed and the WebSocket continues carrying play.
    async function rtc(offer,sdp){
-     const r=pc=new RTCPeerConnection({iceServers:[]});
+     const r=pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
      r.onconnectionstatechange=()=>{if(pc===r&&['disconnected','failed'].includes(r.connectionState))endRtc()};
      rtcTimer=setTimeout(()=>{if(!fast)endRtc()},9000);
      function wire(d){
@@ -120,8 +121,17 @@
      }
      if(offer)wire(r.createDataChannel('game'));
      else{r.ondatachannel=e=>wire(e.channel);await r.setRemoteDescription({type:'offer',sdp})}
-     r.onicecandidate=e=>{if(!e.candidate&&r===pc)send({tr:'ice',sdp:r.localDescription.sdp})};
+     // Share the usable local route promptly, even if a STUN server is slow.
+     let sent=false;
+     function publish(){
+       if(!sent&&r===pc&&r.localDescription?.sdp.includes('a=candidate:')){
+         sent=true;send({tr:'ice',sdp:r.localDescription.sdp});
+       }
+     }
+     r.onicecandidate=e=>{if(!e.candidate)publish()};
      await r.setLocalDescription(await (offer?r.createOffer():r.createAnswer()));
+     if(r.iceGatheringState==='complete')publish();
+     else setTimeout(publish,1400);
    }
    function stop(reason){
      if(closed)return;
@@ -194,10 +204,10 @@
      const endpoint=routes[route(code)][1];
      pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
      self=b64(new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey)));
-     const token=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('TemaRush/5/'+code)))).slice(0,32);
+     const token=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('TemaRush/6/'+code)))).slice(0,32);
      if(closed)return;
      hello=to=>bus.send(join([0],enc.encode(JSON.stringify({pub:self,to}))));
-     bus=mqtt(endpoint,'temarush5/'+token,host,()=>{
+     bus=mqtt(endpoint,'temarush6/'+token,host,()=>{
        if(closed)return;
        clearTimeout(timer);
        if(host){onReady();return}

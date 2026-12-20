@@ -1,0 +1,32 @@
+#goals{position:absolute;inset:var(--bar) 0 0;overflow:auto;background:linear-gradient(112deg,#061321f7,#0b1725ce 50%,#111622a8),linear-gradient(0deg,#060c15 0%,transparent 93%),url(chernobyl.webp) center 35%/cover}
+.gl-wrap{padding:3vh var(--safe) max(4vh,env(safe-area-inset-bottom));max-width:1750px;margin:auto}
+.gl-head,.gl-tally,.gl-mission,.gl-foot,.gl-progress,.gl-foot b{display:flex;align-items:center;gap:.8em}
+.gl-head,.gl-foot{justify-content:space-between}
+.gl-head{margin-bottom:2vh}
+.gl-title h2{margin:.12em 0 0;text-transform:uppercase;font-size:clamp(23px,5.6vh,60px);letter-spacing:.03em}
+.gl-tally{color:#c3d4e5;letter-spacing:.05em;text-transform:uppercase}
+.gl-tally strong{font-size:1.55em;color:white}
+#gl-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw}
+.goal-card{--accent:#65d8ff;position:relative;background:linear-gradient(123deg,#213348f7,#0d1826f5);border:1px solid #d5f1ff33;border-left:3px solid var(--accent);border-radius:4px;padding:clamp(11px,1.55vw,26px);display:grid;gap:clamp(11px,3vh,36px);box-shadow:0 10px 24px #020d162e}
+.goal-card:first-child{--accent:var(--gold);background:linear-gradient(119deg,#513c25f5,#201d1ef5);border-color:#ffca6680;border-left-color:var(--gold)}
+.goal-card.claimed{--accent:#73d9a8}
+.gl-mission i:not(.coin){font-size:1.75em;color:var(--accent)}
+.gl-mission h3{margin:0 0 .22em;letter-spacing:.03em;font-size:1.35em}
+.gl-mission span{font-size:.92em;color:#cad5e0}
+.gl-progress{font-size:.91em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl-progress progress{flex:1;min-width:0;width:0;height:.55em;appearance:none;border:none;background:#030d16;border-radius:4px;overflow:hidden}
+.gl-progress progress::-webkit-progress-bar{background:#030d16}
+.gl-progress progress::-webkit-progress-value{background:var(--accent)}
+.gl-progress progress::-moz-progress-bar{background:var(--accent)}
+.gl-foot b{color:var(--gold);font-size:1.18em;gap:.4em;white-space:nowrap}
+.gl-foot button{background:var(--hot);color:#140f09;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;font-size:.85em;min-height:clamp(35px,5.3vh,54px);padding:0 1.15em}
+.gl-foot button:disabled{background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff18;color:#c5d3e2;opacity:1}
+.claimed .gl-foot button:disabled{color:var(--accent)}
+nav{gap:.15vw}nav button{padding-inline:.85vw;gap:.45em}
+#goal-tab.has-prize:before{content:'';position:absolute;top:17%;right:3%;width:7px;height:7px;background:var(--hot);box-shadow:0 0 8px #f92c;border-radius:50%}
+#profile{min-width:auto}#slots button{min-height:41px}
+@media(max-width:1110px){nav button{padding-inline:.68vw;letter-spacing:.02em;font-size:.95em}#wallet i:last-child{display:none}}
+@media(max-width:970px){nav button i:not(.coin){display:none}nav button{font-size:1.45vw;padding-inline:.93vw;letter-spacing:0}#who strong{max-width:9.5vw}#who small{font-size:7px;letter-spacing:0}#wallet{font-size:1.48vw;gap:.28em}#profile{gap:.48em}#goals{font-size:clamp(11px,1.46vw,14px)}.gl-foot button{padding-inline:.82em}.gl-wrap{padding-top:2vh}.gl-mission i:not(.coin){font-size:1.38em}.gl-mission h3{font-size:1.2em}}
+@media(max-width:780px){#who{display:none}nav button{font-size:1.62vw}.gl-foot button{padding:0 .6em}.gl-mission,.gl-foot{gap:.5em}}
+@media(max-width:685px){#gl-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav button{padding-inline:.66vw}.avatar{width:28px}.tool{width:4.7vw}}

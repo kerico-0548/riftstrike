@@ -10,9 +10,46 @@
   }
   const rep = (n, fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
 
+  const premium=s=>s.neymris||s.atlas||s.franklin||s.exclusive;
+  // Polished edges in platinum, gold, dark brass, and burnished copper.
+  function alloy(s) {
+    if(s.atlas)return ['#fff',s.trim,'#697ac3','#252345','#d0ceff','#4a5483'];
+    if(s.exclusive)return ['#fff7dd',s.trim,'#d0572b','#531325',s.trim,'#bb5d26'];
+    return ['#fff4c6',s.accent,'#a46420','#643109',s.accent,'#8f5214'];
+  }
+
   // Neymris. A winged, faceted jewel is inset into each hero piece.
   // Keep the same facet geometry on the cards and the equipped items.
-  function crest({base:b,accent:a,trim:t},paint) {
+  function crest(s,paint) {
+    const {base:b,accent:a,trim:t}=s;
+    if(s.atlas) {
+      // North star cut in eight mirrored facets.
+      paint(SHADOW,[0,-18,8,-9,16,0,8,9,0,18,-8,9,-16,0,-8,-9]);
+      paint(a,[0,-16,14,0,0,16,-14,0]);
+      paint(b,[0,-13,11,0,0,13,-11,0]);
+      paint(t,[0,-19,4,-4,20,0,4,4,0,19,-4,4,-20,0,-4,-4]);
+      paint('#fff',[0,-19,0,0,-4,-4]);
+      paint('#6c77e3',[0,0,20,0,4,4,0,19]);
+      paint(a,[0,-5,5,0,0,5,-5,0]);return;
+    }
+    if(s.franklin) {
+      // A chiseled F monogram echoed on the grip and wrist plates.
+      paint(SHADOW,[-20,-2,-10,-15,10,-15,20,-2,11,14,0,17,-11,14]);
+      paint(a,[-18,-2,-9,-13,9,-13,18,-2,10,12,0,15,-10,12]);
+      paint('#fff8ce',[-18,-2,-9,-13,9,-13,18,-2,9,-10,-8,-10]);
+      paint(b,[-15,-2,-8,-10,8,-10,15,-2,8,10,0,12,-8,10]);
+      paint(a,[-5,-8,10,-8,7,-4,-1,-4,-2,-1,5,-1,3,3,-3,3,-5,9,-10,9]);
+      paint(t,[5,6,9,1,13,1,7,9]);return;
+    }
+    if(s.exclusive){
+      paint(SHADOW,[0,-18,8,-8,20,-14,13,10,0,18,-13,10,-20,-14,-8,-8]);
+      paint(t,[0,-15,7,-5,17,-11,11,8,0,15,-11,8,-17,-11,-7,-5]);
+      paint(b,[0,-12,8,0,14,-7,9,6,0,12,-9,6,-14,-7,-8,0]);
+      paint(a,[0,-11,8,2,0,11,-8,2]);
+      paint('#ff9180',[0,-11,0,3,-8,2]);
+      paint('#8d0921',[0,3,8,2,0,11]);
+      paint('#ffe3af',[-2,-3,2,-3,0,3]);return;
+    }
     paint(SHADOW,[-20,-13, -8,-10, 0,-16, 8,-10, 20,-13, 16,1, 0,17, -16,1]);
     paint(a,[-17,-10, 0,-5, 17,-10, 13,0, 0,14, -13,0]);
     paint('#fff2ba',[-17,-10, 0,-5, 17,-10, 11,-6, 0,-2, -13,-6]);
@@ -28,6 +65,39 @@
   // Motifs are shared between the flat art and projected 3D surfaces.
   function finish(s, paint) {
     const {base:b,accent:a,trim:t} = s;
+    if(s.atlas){
+      // Carved amethyst and frosted cyan ridges.
+      paint(tone(b,39),[0,0,64,0,38,19,29,39]);
+      paint(a,[0,0,26,0,5,31,16,13,14,23,0,40]);
+      paint(a,[28,0,64,0,25,40,44,9,31,16,38,4]);
+      paint(t,[0,0,26,0,18,4,8,3,0,12]);
+      paint(t,[64,0,64,17,35,34]);
+      paint('#ebfeff',[35,34,64,0,61,7]);
+      paint(tone(a,-56),[28,21,30,27,64,40,45,40,20,32]);
+      paint('#fff',[22,5,24,17,35,19,24,21,22,32,20,21,10,19,20,17]);
+      return;
+    }
+    if(s.franklin){
+      // Interlocking banknote guilloches and gold borders.
+      paint(tone(b,19),[0,4,15,0,49,0,64,4,64,36,49,40,15,40,0,36]);
+      paint(a,[0,2,64,2,64,5,0,5]);paint(a,[0,35,64,35,64,38,0,38]);
+      for(let j=0;j<3;j++){
+        const d=4*j;
+        paint(j===2?t:b,[0,9+d,14,5+d,50,33-d,64,29-d,64,31-d,50,35-d,14,7+d,0,11+d]);
+        paint(j===2?t:b,[0,29-d,14,33-d,50,5+d,64,9+d,64,11+d,50,7+d,14,35-d,0,31-d]);
+      }
+      paint(a,[32,1,47,20,32,39,17,20]);paint(b,[32,6,42,20,32,34,22,20]);
+      paint(a,[29,12,39,12,36,16,32,16,31,19,36,19,34,22,30,22,28,28,25,28]);
+      paint('#fff5b4',[32,1,47,20,35,8,17,20]);return;
+    }
+    if(s.exclusive){
+      // Warm gold veins in a black ruby finish.
+      paint(a,[0,0,10,2,19,12,14,2,39,22,25,0,46,16,64,0,44,37,29,26,5,40,13,20]);
+      paint('#900d2a',[6,0,42,22,64,0,48,35,19,18,14,35,0,40,21,24]);
+      paint(t,[0,7,12,20,0,40,5,20]);paint(t,[17,0,44,25,64,3,64,8,44,31]);
+      paint('#fff4ca',[44,25,64,3,64,4,44,28]);
+      paint(a,[26,28,34,34,64,23,64,31,35,40]);return;
+    }
     if(s.neymris) {
       // Repeating swept gold filigree and luminous enamel over blue-black.
       paint(tone(b,21),[0,0, 32,18, 64,0, 32,40]);
@@ -90,16 +160,14 @@
     const platePart=d=>path(d,plate)+path(d,bevel);
     const rail=(x,y,n)=>rect(x,y+3,n*6,4,GUN)+rep(n,i=>rect(x+i*6,y,4.5,4,metal));
     const emblem=(x,y,k=1)=>{
-      if(!s.neymris)return '';
+      if(!premium(s))return '';
       let mark='';
       crest(s,(c,v)=>mark+=path('M'+v.join(' ')+'Z',c));
       return '<g transform="translate('+x+' '+y+') scale('+k+')">'+mark+'</g>';
     };
     let paint='', body='', trans='rotate(5 210 90)';
     finish(s,(c,points)=>paint+=path('M'+points.join(' ')+'Z',c));
-    const metalStops=s.neymris?
-      '<stop stop-color="#fff4c6"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".50" stop-color="#a46420"/>'+
-      '<stop offset=".66" stop-color="#643109"/><stop offset=".91" stop-color="'+a+'"/><stop offset="1" stop-color="#8f5214"/>':
+    const metalStops=premium(s)?alloy(s).map((v,i)=>'<stop offset="'+[0,.23,.5,.66,.91,1][i]+'" stop-color="'+v+'"/>').join(''):
       '<stop stop-color="#9caab5"/><stop offset=".26" stop-color="#43505d"/>'+
       '<stop offset=".52" stop-color="#252e39"/><stop offset="1" stop-color="#0d131b"/>';
     const defs='<defs><pattern id="'+id+'p" patternUnits="userSpaceOnUse" width="64" height="40">'+
@@ -108,17 +176,52 @@
       '<stop offset=".58" stop-color="#020614" stop-opacity=".04"/><stop offset="1" stop-color="#020614" stop-opacity=".66"/></linearGradient>'+
       '<linearGradient id="'+id+'m" x2="0" y2="1">'+metalStops+'</linearGradient></defs>';
 
+    if(type==='frag'||type==='flash'||type==='smoke'){
+      const he=type==='frag',flare=type==='flash';
+      // Split ring and safety lever silhouette above three distinct shell profiles.
+      body='<circle cx="48" cy="33" r="18" fill="none" stroke="'+EDGE+'" stroke-width="6"/>'+
+        '<circle cx="48" cy="33" r="18" fill="none" stroke="#d2e0eb" stroke-width="2"/>'+
+        rect(48,30,33,5,metal,2)+rect(61,14,40,31,BLACK,5)+
+        rect(56,15,51,13,metal,4)+rect(58,18,45,2,t)+screw(69,22,6)+
+        rect(68,29,30,27,metal,3)+rect(57,39,52,16,GUN,5)+rect(60,40,46,5,a,1);
+      if(he){
+        body+=platePart('M53 49H113L136 73L145 115L128 153L103 166H65L41 153L25 115L33 73Z')+
+          path('M76 49H84L76 93V126L86 165H78L68 126V93Z',SHADOW,'opacity=".68"')+
+          path('M103 49H110L121 94V126L106 163H100L113 125V95Z',SHADOW,'opacity=".68"')+
+          path('M55 50H59L48 90V124L64 164H58L40 124V90Z',SHADOW,'opacity=".68"')+
+          [77,104,132].map((y,i)=>rect(i===1?26:31,y,i===1?118:107,6,BLACK,2)).join('')+
+          path('M60 51H107L117 59H52Z',t)+dot(89,105,24,BLACK)+dot(89,105,20,metal)+
+          dot(89,105,16,b)+path('M89 91L100 114H78Z',a)+rect(87,99,4,8,b)+dot(89,111,2,b);
+      }else if(flare){
+        body+=rect(43,48,84,118,BLACK,12)+rect(46,45,78,122,plate,8)+rect(46,45,78,122,bevel,8)+
+          rep(2,i=>rect(41,49+i*100,88,14,metal,5)+rect(43,51+i*100,84,4,t))+
+          rep(2,i=>rect(44,63+i*79,82,7,a,2))+
+          rep(5,i=>rep(2,j=>dot(54+i*15,79+j*53,6.4,metal)+dot(54+i*15,79+j*53,4.7,SHADOW)))+
+          rect(41,90,88,31,GUN,4)+rect(43,92,84,26,metal,3)+rect(43,93,84,24,BLACK)+
+          rep(4,i=>rect(48+20*i,94,5,22,a,1))+path('M84 83H100L89 101H101L73 129L80 108H68Z',t);
+      }else{
+        body+=rect(33,50,100,111,plate,9)+rect(33,50,100,111,bevel,9)+
+          rep(2,i=>rect(30,46+i*107,106,13,metal,4)+rect(32,47+i*107,103,4,t))+
+          rect(33,66,100,7,a)+rect(33,132,100,7,a)+rect(33,80,100,47,BLACK,1)+
+          rect(33,81,100,45,b,1)+
+          rep(3,i=>path('M'+(47+22*i)+' 117q14 -6 6 -16q-7 -10 8 -14q-4 8 3 14q7 12 -17 16Z',t))+
+          rect(38,60,8,90,'#ffffff3b')+rect(118,58,14,95,'#0003');
+      }
+      body+=path('M92 13H116L146 48L156 113L144 115L133 51L108 25H92Z',metal)+
+        path('M94 14H115L145 48L155 113H152L142 49L114 17H94Z',EDGE)+screw(104,20,4)+emblem(84,105,1.37);
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 180 180" aria-hidden="true">'+defs+'<g transform="rotate(13 90 90)">'+body+'</g></svg>';
+    }
     if(type==='gloves') {
       const glove=
         rep(4,i=>{
           let x=9+22*i,y=[18,8,11,26][i];
           return rect(x,y,21,70,BLACK,10)+rect(x+1,y+1,18,58,plate,8)+rect(x+1,y+1,18,58,bevel,8)+
-            rect(x+2,y+3,16,16,GUN,6)+rect(x+2,y+23,16,5,BLACK,2)+rect(x+2,y+35,16,4,BLACK,2);
+            rect(x+2,y+3,16,16,s.exclusive?metal:GUN,6)+rect(x+2,y+23,16,5,BLACK,2)+rect(x+2,y+35,16,4,BLACK,2);
         })+
         path('M7 56L97 60L98 94L115 69Q120 62 130 67Q137 72 130 84L87 139L87 162H18L10 123Z')+
         platePart('M10 58L93 60L95 99L112 78L125 87L84 138L29 149L13 116Z')+
         path('M19 93L39 84L81 93L78 111L52 132L26 119Z',GUN)+
-        (s.neymris?emblem(50,105,1.52):path('M29 97L70 98L58 106L42 106L50 119Z',a))+
+        (premium(s)?emblem(50,105,1.52):path('M29 97L70 98L58 106L42 106L50 119Z',a))+
         rep(4,i=>rect(11+i*21,60+Math.abs(i-1)*3,20,21,BLACK,6)+rect(13+i*21,61+Math.abs(i-1)*3,16,16,metal,4))+
         rect(15,130,78,32,BLACK,6)+rect(19,135,70,19,plate,2)+rect(41,132,34,25,GUN,3)+rect(45,136,26,16,a,1)+rect(49,139,18,10,BLACK,1);
       body='<g transform="translate(78 4) rotate(-12 55 90)">'+glove+'</g><g transform="translate(342 0) scale(-1 1) rotate(-10 55 90)">'+glove+'</g>';
@@ -127,14 +230,18 @@
       trans='rotate(-12 210 90)';
       body=platePart('M27 60L78 62L125 76L230 66L236 112L114 117L70 96Z')+
         path('M27 60L112 101L207 99L229 88L229 111L115 117L70 96Z','#e7eff8','opacity=".55"')+
-        path('M27 60L115 114L232 108L231 112L114 118L70 97Z',s.neymris?t:'#f1f8ff')+
+        path('M27 60L115 114L232 108L231 112L114 118L70 97Z',premium(s)?t:'#f1f8ff')+
         path('M112 83L222 76L209 86L128 91Z',SHADOW,'opacity=".68"')+
         rep(6,i=>path('M'+(154+i*10)+' 74l4 -6l5 4v5Z',GUN))+
         rect(230,74,144,36,BLACK,9)+rect(223,53,17,76,metal,4)+rect(237,69,134,41,GUN,5)+
         platePart('M247 73L356 71L362 102L254 108L242 97Z')+
         rep(7,i=>path('M'+(264+i*11)+' 73l5 0l-11 34l-5 0Z',BLACK,'opacity=".64"'))+
         screw(252,88,5)+screw(348,86,5)+rect(362,69,14,39,metal,3)+rect(366,72,5,33,a);
-      if(s.neymris) body+=path('M58 76L115 107L224 102V106L114 112Z',metal)+
+      if(s.exclusive)body+=path('M27 60L59 52L100 56L119 72L70 63Z',a)+
+        path('M27 60L59 52L100 56L68 55L47 60Z',t)+
+        path('M236 78L204 58L188 45L218 53L235 64ZM236 105L219 121L191 139L222 132L237 119Z',metal)+
+        path('M373 71L399 89L373 108L381 90Z',metal);
+      if(premium(s)) body+=path('M58 76L115 107L224 102V106L114 112Z',metal)+
         path('M116 85L216 78L204 84L132 89Z',t)+emblem(232,90,1.15);
     } else if(type==='shotgun') {
       trans='rotate(8 210 90)';
@@ -201,7 +308,8 @@
         rep(4,i=>rect(51+i*10,36,5,14,BLACK,2))+
         rect(112,23,54,16,BLACK,2)+rect(118,25,45,10,metal,1)+screw(144,66)+screw(188,74);
     } else {
-      let dmr=type==='dmr',long=type==='sniper'||dmr,compact=type==='smg';
+      const scout=type==='scout',vector=type==='vector',carbine=type==='carbine';
+      let dmr=type==='dmr',long=type==='sniper'||dmr||scout,compact=type==='smg'||vector;
       let mag=compact?'M179 89L204 89L202 164L177 164Z':long?'M185 92L222 92L221 128L184 127Z':'M171 92L212 94Q209 130 187 159L146 144Q164 126 171 92Z';
       const grip=path('M246 95H277L270 108L292 150L264 157L244 115Z',BLACK)+
         platePart('M251 99H270L263 107L283 146L266 150L251 117Z')+
@@ -229,9 +337,30 @@
           platePart('M292 56H377L387 114L356 115L357 77H305Z')+rect(378,55,13,62,metal,2)+
           rect(311,48,57,13,GUN,3)+screw(364,69)+screw(366,101);
       }
-      let x=dmr?81:compact?99:long?120:73;
+      if(scout){
+        barrel=rect(9,72,133,9,metal)+rect(8,68,31,17,metal,2)+rect(36,68,4,17,t)+
+          rect(73,71,68,11,GUN)+rep(3,i=>rect(10+6*i,69,3,14,BLACK));
+        butt=rect(280,70,111,10,metal,1)+platePart('M293 61H373L389 78V115H371L365 82H292Z')+
+          path('M293 89L371 110V116L290 97Z',GUN)+rect(301,54,60,10,metal,3)+
+          rect(383,74,13,49,BLACK,2)+screw(375,91)+screw(307,74);
+      }else if(vector){
+        barrel=rect(51,66,78,21,metal,2)+rect(52,64,43,24,BLACK,3)+
+          rep(5,i=>rect(56+i*7,66,3,20,EDGE))+rect(92,64,7,24,t);
+        butt=rect(271,62,104,15,metal,4)+rect(283,66,62,4,a)+platePart('M341 61H372L385 74V123H358L345 91Z')+
+          rect(375,70,10,56,metal,4)+screw(360,74)+screw(367,110);
+        mag='M153 98L194 104L182 168H153L155 139Z';
+      }else if(carbine){
+        barrel=rect(29,70,83,12,metal,3)+rect(25,66,48,22,metal,3)+rect(67,66,4,22,t)+
+          rep(3,i=>rect(30+7*i,68,4,18,BLACK,1));
+        butt=rect(278,65,66,21,metal)+platePart('M295 60H375V119H361L329 93L296 87Z')+
+          rect(372,59,12,65,metal,3)+rect(308,68,55,12,BLACK,3)+screw(351,95)+rect(286,62,7,28,GUN);
+        mag='M174 91H210L200 152L157 146Z';
+      }
+      let x=scout?105:vector?117:carbine?93:dmr?81:compact?99:long?120:73;
       body=barrel+butt+grip+trigger+path(mag,metal)+path(mag,plate,'opacity=".65"')+path(mag,bevel)+
-        (compact?rep(3,i=>rect(181+i*7,108,3,48,BLACK,1))+rect(174,158,31,8,GUN):
+        (vector?rep(3,i=>rect(159+i*7,116,3,45,BLACK,1))+rect(151,161,33,6,GUN):
+          carbine?rep(5,i=>path('M'+(178+i*6)+' 105l-10 34h4l10 -34Z',BLACK))+path('M157 141L201 147L199 153L155 147Z',metal):
+          compact?rep(3,i=>rect(181+i*7,108,3,48,BLACK,1))+rect(174,158,31,8,GUN):
           long?rep(5,i=>rect(190+i*6,103,3,20,BLACK)):
           rep(5,i=>path('M'+(174+i*7)+' 104q-4 25 -21 42l4 2q17 -19 20 -44Z',BLACK,'opacity=".72"')))+
         rect(x-3,59,288-x,34,BLACK,2)+rect(x,59,288-x,31,plate,3)+rect(x,59,288-x,31,bevel,3)+
@@ -243,7 +372,20 @@
         rect(193,71,8,11,GUN,1)+rect(250,61,28,5,metal,1)+rect(275,67,9,21,GUN,1)+
         screw(177,77)+screw(210,94)+screw(249,91)+screw(271,75)+rect(249,84,18,4,BLACK,2)+
         path('M'+x+' 63v-22h6l6 22Z',GUN)+rect(x+1,39,4,3,a);
-      if(dmr) body+=rect(172,44,87,10,GUN,2)+rect(189,35,49,12,metal,2)+
+      if(vector) body+=platePart('M121 82H230L211 132L166 123L138 108Z')+
+        path('M135 89H208L193 114L154 106Z',metal)+rep(5,i=>path('M'+(147+10*i)+' 92h5l-4 12h-5Z',BLACK))+
+        path('M112 87H132L122 131H107Z',GUN)+rect(105,126,21,7,metal,1)+rect(174,49,66,9,BLACK)+
+        path('M190 51V30H220L234 51Z',metal)+rect(189,30,6,18,t)+screw(212,41,5)+
+        screw(207,106)+screw(162,112);
+      else if(carbine)body+=rect(172,47,83,8,BLACK)+
+        path('M190 49L195 18H230L246 32V48Z',metal)+path('M202 24H226L237 34V42H200Z','#78c2ee')+
+        rect(191,19,4,22,a)+screw(225,45,4)+rect(108,91,36,9,metal)+platePart('M110 97L136 97L128 123L113 118Z')+
+        rect(96,56,59,7,b)+rep(4,i=>rect(99+i*13,57,9,4,t,1));
+      else if(scout)body+=rect(159,47,100,7,GUN,2)+rect(168,35,15,14,metal)+rect(231,35,15,14,metal)+
+        rect(115,20,165,17,metal,4)+rect(123,14,40,29,plate,4)+rect(120,14,6,29,a)+rect(131,14,6,29,GUN)+
+        rect(245,14,34,29,metal,3)+rect(245,15,6,27,t)+rect(195,8,15,20,metal)+screw(203,30,10)+
+        path('M109 87H125L81 132H73Z',GUN)+path('M109 87H119L149 128H140Z',GUN)+screw(116,93,5);
+      else if(dmr) body+=rect(172,44,87,10,GUN,2)+rect(189,35,49,12,metal,2)+
         rect(160,20,96,23,metal,4)+rect(150,16,25,31,plate,2)+rect(150,16,25,31,bevel,2)+
         rect(147,16,6,31,BLACK,1)+rect(243,17,21,29,metal,2)+rect(239,18,5,27,a)+
         rect(191,11,17,16,metal,2)+dot(200,31,12,GUN)+screw(200,31,7)+
@@ -256,7 +398,7 @@
       else body+=rect(214,47,51,8,BLACK,1)+rect(221,41,39,8,metal,1)+
         path('M217 47L218 28H232L251 41V47Z',GUN)+rect(216,28,4,15,a)+dot(238,42,5,BLACK)+dot(238,42,3,EDGE);
     }
-    if(s.neymris&&type!=='knife'&&type!=='gloves') {
+    if(premium(s)&&type!=='knife'&&type!=='gloves') {
       const positions={heavy:[227,116,.83],pistol:[199,111,.78],shotgun:[356,98,.97],lmg:[181,126,1.26]};
       body+=emblem(...(positions[type]||[260,80,.92]));
     }
@@ -267,7 +409,7 @@
   // static parts only when a skin, aim position, or render resolution changes.
   let buffer, previous = '', muzzle;
   const left=-475, top=-60, width=1275, height=672;
-  function model(g,type,skin,gloves,ads) {
+  function model(g,type,skin,gloves,ads,layer) {
     const {base:b,accent:a,trim:t}=skin;
     function poly(color,...pts) {
       g.beginPath();
@@ -279,7 +421,7 @@
       colors.forEach((c,i)=>gradient.addColorStop(i/(colors.length-1),c));
       return gradient;
     }
-    const gilt=(s,x,y,u,v)=>fade(x,y,u,v,'#fff6cf',s.accent,'#985114','#643613',s.accent);
+    const gilt=(s,x,y,u,v)=>fade(x,y,u,v,...alloy(s));
     function emblem(s,x,y,k) {
       g.save();g.translate(x,y);g.scale(k,k);
       crest(s,(c,v)=>poly(c,...v));
@@ -296,7 +438,7 @@
       });
       return g.createPattern(tile,'repeat');
     }
-    const print=pattern(skin),handPrint=pattern(gloves);
+    const print=layer==='hand'?null:pattern(skin),handPrint=layer==='blade'?null:pattern(gloves);
     function stud(x,y,r,color=EDGE) {
       g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
     }
@@ -317,7 +459,7 @@
       poly(BLACK,-51,44,-30,18,42,30,39,70,23,85,-53,73);
       poly(handPrint,-49,48,-34,27,42,35,30,76,-53,66);
       poly('#040a1266',-49,48,-34,27,42,35,30,76,-53,66);
-      poly(gloves.neymris?gilt(gloves,-30,37,-40,69):GUN,-33,34,-1,37,-3,74,-41,70);
+      poly(premium(gloves)?gilt(gloves,-30,37,-40,69):GUN,-33,34,-1,37,-3,74,-41,70);
       poly(d,-28,39,-6,42,-9,61,-33,57);
       poly(BLACK,-24,42,-10,44,-12,56,-29,54);
       poly(SHADOW,-43,26,-46,-22,-22,-60,18,-70,50,-39,53,7,30,45,-8,50);
@@ -327,12 +469,12 @@
         g.save();g.translate(-38+19*j,-23-Math.sin(j*.9)*13);g.rotate(.15);
         poly(BLACK,-2,7,-4,-27,6,-34,17,-31,20,9,10,13);
         poly(c,0,4,-2,-24,5,-30,13,-29,18,7,10,11);
-        poly(gloves.neymris?gilt(gloves,-1,-18,18,-14):fade(-1,-18,18,-14,EDGE,GUN,BLACK),0,-4,0,-15,5,-20,13,-20,16,-14,16,-4,10,0);
+        poly(premium(gloves)?gilt(gloves,-1,-18,18,-14):fade(-1,-18,18,-14,EDGE,GUN,BLACK),0,-4,0,-15,5,-20,13,-20,16,-14,16,-4,10,0);
         poly(d,1,-22,1,-26,13,-26,15,-24,13,-22);
         g.restore();
       }
       poly(GUN,-27,-7,4,-17,27,-4,14,24,-22,20);
-      if(gloves.neymris) emblem(gloves,-2,4,1.22);
+      if(premium(gloves)) emblem(gloves,-2,4,1.22);
       else {
         poly(e,-18,2,1,-9,19,0,-2,-3);
         poly(d,-14,8,0,0,15,7,1,6,-6,15);
@@ -342,45 +484,53 @@
       poly(d,37,-35,41,-43,58,-32,53,-26);
       g.restore();
     }
-    if(type==='knife'||type==='gloves') {
-      glove(-208,256,1.08,.39);
-      if(type==='knife') {
-        g.save();g.translate(282,212);g.rotate(.58);
+    if(layer==='hand'){glove(0,0,1,0);return}
+    if(layer==='blade'){
+        // Draw the blade around the top of the handle. The live hand motion
+        // controls the grip point independently from its orientation.
+        poly(BLACK,-15,109,23,105,19,136,-14,139);
+        poly(premium(skin)?gilt(skin,-16,116,22,131):EDGE,-14,115,21,111,19,133,-13,137);
         poly(BLACK,-16,-18,16,-18,18,127,-15,133);
         poly(print,-10,-15,12,-16,11,127,-9,131);
+        for(let i=0;i<8;i++)poly('#04060999',-14,i*15-9,15,i*15-2,15,i*15+4,-14,i*15-3);
         poly(print,-25,-33,-29,-172,10,-259,23,-214,19,-34);
         poly(fade(-30,-200,20,-64,'#e6f4ff99','#fff1','#080d1b66','#131c2cbb'),-25,-33,-29,-172,10,-259,23,-214,19,-34);
-        poly(skin.neymris?gilt(skin,-24,-221,-5,-47):fade(-24,-221,-5,-47,'#ffffff','#7f91acaa','#f1f8ff','#718295'),-25,-33,-29,-172,10,-259,-15,-161,-10,-43);
+        poly(premium(skin)?gilt(skin,-24,-221,-5,-47):fade(-24,-221,-5,-47,'#ffffff','#7f91acaa','#f1f8ff','#718295'),-25,-33,-29,-172,10,-259,-15,-161,-10,-43);
         poly('#08102387',2,-185,10,-160,9,-53,1,-66);
         poly('#ffffffbe',1,-185,3,-181,3,-66,10,-52,0,-63);
         for(let i=0;i<6;i++)poly(BLACK,12,-114+i*10,20,-117+i*10,20,-111+i*10);
-        if(skin.neymris){
+        if(premium(skin)){
           poly(t,-25,-33,-29,-172,10,-259,-25,-170,-22,-48);
           poly(t,3,-170,7,-158,7,-64,3,-70);
         }
-        poly(skin.neymris?gilt(skin,0,-52,0,-31):GUN,-53,-52,49,-49,48,-31,-42,-37);
+        poly(premium(skin)?gilt(skin,0,-52,0,-31):GUN,-53,-52,49,-49,48,-31,-42,-37);
         poly(EDGE,-53,-52,49,-49,42,-44,-47,-45);
         poly(a,-42,-44,31,-41,26,-38,-38,-40);
-        if(skin.neymris) emblem(skin,0,-44,1.05);
+        if(skin.exclusive){
+          poly(a,11,-248,29,-208,27,-146,19,-126,17,-188);
+          poly(t,11,-248,30,-208,26,-199,24,-213);
+          poly(gilt(skin,-32,-44,52,-42),-45,-48,-60,-85,-30,-57,29,-55,55,-69,44,-45);
+        }
+        if(premium(skin)) emblem(skin,0,-44,1.05);
         else screw(4,-42,5);
-        g.restore();
-      }
-      glove(273,239,1.36,-.36,true); return;
+        return;
     }
 
-    const side=type==='pistol',scope=type==='sniper',short=type==='smg';
+    const scout=type==='scout',vector=type==='vector',carbine=type==='carbine';
+    const side=type==='pistol',scope=type==='sniper'||scout,short=type==='smg'||vector;
+    const muzzleX=side?112:type==='heavy'?72:vector?55:carbine?29:short?47:0;
     const pump=type==='shotgun',belt=type==='lmg',dmr=type==='dmr',heavy=type==='heavy';
     const X=(side?73:short?81:heavy?79:belt?99:94)*(1-ads),Y=(side?68:short?82:pump?69:74)+ads*(scope?44:0);
     // x runs from muzzle to shoulder, y is down, z is right.
     const project=(x,y,z)=>[(X+z)*330/(330-x),(Y+y)*330/(330-x)];
-    muzzle=project(side?112:heavy?72:short?47:0,0,0);
+    muzzle=project(muzzleX,0,0);
     function tube(x,end,y,r,c) {
       const [x0,y0]=project(x,y,0),[x1,y1]=project(end,y,0);
       let r0=330*r/(330-x),r1=330*r/(330-end);
       let dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
       const nx=dy/len,ny=-dx/len;
       if(!len)return;
-      if(skin.neymris&&c===GUN) c=gilt(skin,x1+nx*r1,y1+ny*r1,x1-nx*r1,y1-ny*r1);
+      if(premium(skin)&&c===GUN) c=gilt(skin,x1+nx*r1,y1+ny*r1,x1-nx*r1,y1-ny*r1);
       stud(x0,y0,r0,c);
       const p=[x0+nx*r0,y0+ny*r0,x1+nx*r1,y1+ny*r1,x1-nx*r1,y1-ny*r1,x0-nx*r0,y0-ny*r0];
       poly(c,...p);
@@ -407,7 +557,7 @@
       const p=project(x,y,l),q=project(x,y,rr),u=project(end,y,l),v=project(end,y,rr);
       const a1=project(x,y+h,l),b1=project(end,y+h,l),c1=project(end,y+h,rr);
       const colored=paint===print;
-      const gold=skin.neymris&&(paint===EDGE||paint===GUN&&r>4);
+      const gold=premium(skin)&&(paint===EDGE||paint===GUN&&r>4);
       if(X+l>0) {
         const face=[...p,...u,...b1,...a1];
         if(colored)finishSide(x,end,y,h,l,face);
@@ -452,7 +602,7 @@
       prism(243,246,-9,19,9,BLACK);
       let [cx,cy]=project(246,-1,0);
       stud(cx,cy,26,GUN);stud(cx,cy,21,EDGE);stud(cx,cy,15,BLACK);screw(cx,cy,9);
-      if(skin.neymris) emblem(skin,cx,cy,1.33);
+      if(premium(skin)) emblem(skin,cx,cy,1.33);
       for(let i=0;i<4;i++) prism(240,245,14+i*4,2,13,GUN);
       return;
     }
@@ -478,10 +628,10 @@
       prism(187,231,0,25,2,GUN,-15);
       for(let i=0;i<5;i++) {
         let u=188+i*9;
-        prism(u,u+7,-1,25,3.8,skin.neymris?b:'#9b2518',-18);
+        prism(u,u+7,-1,25,3.8,premium(skin)?b:'#9b2518',-18);
         prism(u,u+7,-2,6,4,'#e5ad4a',-18);
         prism(u,u+7.5,10,7,4.2,BLACK,-18);
-        if(skin.neymris) prism(u,u+7,17,1,4,t,-18);
+        if(premium(skin)) prism(u,u+7,17,1,4,t,-18);
         stud(...project(u+4,-2,-18),4.6,'#efca71');
         stud(...project(u+4,-2,-18),2.1,'#553420');
       }
@@ -514,17 +664,22 @@
       prism(239,244,-8,15,8,BLACK);
       prism(242,245,-7,13,7,GUN);screw(...project(245,-1,0),7);
       for(let i=0;i<2;i++)prism(243,245,-6+i*9,2,6,BLACK);
-      if(skin.neymris) emblem(skin,...project(245,-1,0),1.2);
+      if(premium(skin)) emblem(skin,...project(245,-1,0),1.2);
       return;
     }
     // Long guns. A sleeve sits behind the barrel. The supporting hand is
     // inserted after the guard and before the receiver to preserve occlusion.
-    const start=short?47:0,guard=scope?101:short?93:dmr?83:64;
+    const start=muzzleX,guard=scout?96:vector?109:carbine?82:scope?101:short?93:dmr?83:64;
     tube(start,start+20,0,7,GUN);
     for(let i=0;i<3;i++)tube(start+3+i*5,start+5+i*5,0,7.2,BLACK);
     tube(start+20,start+23,0,7.3,a);
     tube(start+23,start+(scope?52:24),0,7,GUN);
     tube(start+(scope?52:24),guard+8,0,4,BLACK);
+    if(carbine||vector){
+      tube(start,start+(vector?39:45),0,10,vector?BLACK:print);
+      for(let j=0;j<4;j++)tube(start+j*6,start+j*6+2,0,10.4,GUN);
+      tube(start+31,start+35,0,10.3,t);
+    }
     prism(guard-6,guard+4,-13,28,12,BLACK);
     prism(guard,165,-14,32,12,print);
     prism(guard,165,10,5,1.1,GUN,-12);
@@ -538,7 +693,26 @@
       for(let j of [-7,7])prism(guard+1,guard+5,-31,16,1.5,GUN,j);
       stud(...project(guard+5,-28,0),2,a);
     }
+    if(scout){
+      prism(92,99,5,39,2.4,GUN,-11);prism(92,99,41,6,3,BLACK,-11);
+      prism(92,99,5,51,2.4,GUN,11);prism(92,99,53,6,3,BLACK,11);
+    }
+    if(vector||carbine){
+      prism(guard+9,guard+35,14,9,13,GUN);
+      prism(guard+18,guard+28,21,36,9,print);
+      prism(guard+16,guard+30,52,6,10,BLACK);
+    }
     glove(X*1.65-43,short?216:196,1.12,.54);
+    if(vector){
+      // Low receiver and vertical lower block.
+      prism(149,173,29,60,8,GUN);
+      prism(146,175,82,6,10,print);
+      prism(147,196,7,48,17,print);
+      prism(153,194,44,8,18,GUN);
+      for(let j=0;j<4;j++)prism(155+j*8,159+j*8,27,13,1.2,BLACK,-17);
+      prism(184,197,17,9,2,t,-17);
+      screw(...project(153,21,-18),4);
+    }
     if(belt) {
       prism(142,210,9,73,28,BLACK);
       prism(146,207,14,63,29,print);
@@ -560,7 +734,7 @@
       prism(198,225,-30,6,16,BLACK);
       for(let i of [-12,12])prism(212,224,-44,16,3,GUN,i);
       let [cx,cy]=project(223,-37,0);
-      stud(cx,cy,23,BLACK);stud(cx,cy,19,skin.neymris?a:EDGE);stud(cx,cy,15,'#152131');stud(cx,cy,4,skin.neymris?t:a);
+      stud(cx,cy,23,BLACK);stud(cx,cy,19,premium(skin)?a:EDGE);stud(cx,cy,15,'#152131');stud(cx,cy,4,premium(skin)?t:a);
       prism(236,260,-26,5,16,GUN);
       prism(238,258,-27,4,11,BLACK);
       for(let j=0;j<5;j++)prism(239+j*4,241+j*4,-28,2,9,GUN);
@@ -568,9 +742,13 @@
       for(let x of [157,216,259])screw(...project(x,-12,-20),5);
       return;
     }
-    prism(155,200,11,70,9,BLACK);
-    prism(157,195,23,63,10,print);
-    for(let i=0;i<3;i++)prism(163+i*10,167+i*10,28,52,1,BLACK,-10);
+    if(!vector) {
+      const length=scout?36:carbine?55:70;
+      prism(155,200,11,length,9,BLACK);
+      prism(157,195,23,length-7,10,print);
+      for(let i=0;i<3;i++)prism(163+i*10,167+i*10,28,length-18,1,BLACK,-10);
+      if(carbine)prism(155,197,65,6,11,GUN);
+    }
     prism(158,299,-15,41,15,print);
     prism(159,168,-16,42,15.7,GUN);
     prism(170,274,11,6,1,GUN,-15.5);
@@ -584,7 +762,47 @@
     for(const x of [165,184,218,246,251]) screw(...project(x,x===184?7:-9,-16.3),1.2*330/(330-x));
     prism(161,299,-18,7,10,GUN);
     for(let i=163;i<246;i+=6)prism(i,i+3.8,-20,4,10,BLACK);
-    if(dmr) {
+    if(scout){
+      // Short high-mounted illuminated scope with independent elevation drum.
+      for(const x of [162,206])prism(x,x+10,-31,13,9,GUN);
+      tube(119,149,-42,15,print);
+      tube(121,126,-42,16,GUN);tube(137,141,-42,15.3,t);
+      tube(149,201,-42,10,BLACK);tube(158,164,-42,11,GUN);
+      prism(172,187,-62,15,8,GUN);
+      for(let j=0;j<4;j++)prism(173+4*j,175+4*j,-62.5,4,8.5,BLACK);
+      screw(...project(180,-42,-11),13);
+      tube(201,218,-42,14,print);tube(210,214,-42,14.4,a);
+      tube(218,222,-42,15,BLACK);
+      const [cx,cy]=project(222,-42,0);
+      stud(cx,cy,46,BLACK);stud(cx,cy,43,premium(skin)?t:EDGE);stud(cx,cy,40,GUN);
+      stud(cx,cy,35,fade(cx-8,cy-33,cx+8,cy+34,'#afecf8','#3d5d73','#15192c','#456982'));
+      poly('#ffffff66',cx-27,cy-13,cx-17,cy-25,cx+16,cy-22,cx-12,cy-19);
+      poly('#eef9ff88',cx-32,cy-1,cx+32,cy-1,cx+32,cy+1,cx-32,cy+1);
+      poly('#eef9ff88',cx-1,cy-32,cx+1,cy-32,cx+1,cy+32,cx-1,cy+32);
+      stud(cx,cy,3,'#ff5534');
+    }else if(carbine){
+      // Arched reflex hood, tinted pane and segmented horseshoe reticle.
+      prism(186,221,-25,7,14,print);
+      for(const z of [-12,12])prism(190,201,-46,25,2.4,GUN,z);
+      const [x,y]=project(217,-38,0);
+      const hood=[x-35,y+32,x-35,y-30,x-27,y-38,x+27,y-38,x+35,y-30,x+35,y+32];
+      poly(fade(x-24,y-31,x+29,y+31,'#f8f6e8aa','#63c7e686','#12364ec7'),...hood);
+      g.lineWidth=12;g.strokeStyle=SHADOW;g.stroke();g.lineWidth=5;g.strokeStyle=premium(skin)?t:EDGE;g.stroke();
+      poly('#f2ffff70',x-24,y-31,x+22,y-31,x-20,y-25,x-28,y-18);
+      g.beginPath();g.arc(x,y,10,.4,Math.PI*2-.4);g.strokeStyle='#ff6553';g.lineWidth=2;g.stroke();
+      stud(x,y,2,'#fff479');prism(207,222,-28,6,12,GUN);
+      prism(223,235,-24,5,12,print);
+    }else if(vector){
+      prism(188,226,-25,7,13,print);
+      prism(193,208,-37,14,10,GUN);
+      const [x,y]=project(219,-34,0);
+      stud(x,y,32,BLACK);stud(x,y-1,29,premium(skin)?a:EDGE);stud(x,y,26,GUN);
+      stud(x,y,21,fade(x-10,y-19,x+13,y+20,'#ffe5ab','#9a504c','#1d2638'));
+      poly('#fff4c980',x-17,y-5,x-8,y-16,x+6,y-16,x-7,y-12);
+      stud(x,y,3,'#fc926c');stud(x,y,1.5,'#fff4bf');
+      prism(218,227,-27,7,15,BLACK);
+      for(const z of [-12,12])screw(...project(227,-25,z),4);
+    }else if(dmr) {
       prism(164,224,-27,9,12,BLACK);
       tube(148,162,-36,14,print);
       tube(162,168,-36,14.4,GUN);
@@ -595,7 +813,7 @@
       tube(215,218,-36,13.2,a);
       tube(218,225,-36,13,BLACK);
       const [cx,cy]=project(225,-36,0);
-      stud(cx,cy,42,BLACK);stud(cx-1,cy-1,39,skin.neymris?a:EDGE);stud(cx,cy,36,SHADOW);
+      stud(cx,cy,42,BLACK);stud(cx-1,cy-1,39,premium(skin)?a:EDGE);stud(cx,cy,36,SHADOW);
       stud(cx,cy,32,fade(cx-15,cy-32,cx+20,cy+32,'#d7c587','#634233','#2f2029','#a3613d'));
       poly('#eaeee79c',cx-23,cy-11,cx-13,cy-23,cx+9,cy-23,cx-15,cy-18);
       poly('#ffda61',cx-14,cy+6,cx,cy-4,cx+14,cy+6,cx,cy+1);
@@ -621,7 +839,7 @@
       tube(232,236,-36,18.3,BLACK);
       tube(236,239,-36,18,GUN);
       let [cx,cy]=project(239,-36,0);
-      stud(cx,cy,67,SHADOW);stud(cx,cy-2,64,skin.neymris?a:EDGE);stud(cx,cy,61,BLACK);
+      stud(cx,cy,67,SHADOW);stud(cx,cy-2,64,premium(skin)?a:EDGE);stud(cx,cy,61,BLACK);
       stud(cx,cy,54,SHADOW);stud(cx,cy,50,fade(cx-25,cy-45,cx+20,cy+45,'#769bb6','#172235','#081024','#346780'));
       stud(cx-17,cy-25,11,'#ffffff28'); stud(cx-1,cy-14,4,'#ffffff45');
       stud(cx,cy,2,a);
@@ -639,7 +857,7 @@
       const [cx,cy]=project(x,-37,0);
       let optics=[cx-42,cy+34,cx-42,cy-19,cx-28,cy-35,cx+28,cy-35,cx+42,cy-19,cx+42,cy+34];
       poly(fade(cx-45,cy-30,cx+45,cy+35,'#93ddf4a8','#182639cd','#20506c99'),...optics);
-      g.lineWidth=10;g.strokeStyle=SHADOW;g.stroke();g.lineWidth=4;g.strokeStyle=skin.neymris?a:GUN;g.stroke();
+      g.lineWidth=10;g.strokeStyle=SHADOW;g.stroke();g.lineWidth=4;g.strokeStyle=premium(skin)?a:GUN;g.stroke();
       poly('#ffffff99',cx-34,cy-15,cx-24,cy-27,cx+18,cy-27,cx-20,cy-23);
       stud(cx,cy,4,'#f741317e');stud(cx,cy,1.6,'#ffbca4');
       prism(x-8,x+4,-27,4,15,GUN);prism(x-4,x+5,-26,3,6,a);
@@ -650,23 +868,102 @@
     for(let i=0;i<8;i++)prism(256+i*5,259+i*5,-20,3,10,BLACK);
     for(const z of [-1,1]) {
       const bevel=[...project(254,-14,z*16),...project(295,-14,z*16),...project(295,-18,z*11),...project(254,-18,z*11)];
-      poly(skin.neymris?a:z<0?EDGE:GUN,...bevel);
+      poly(premium(skin)?a:z<0?EDGE:GUN,...bevel);
       for(let i=0;i<5;i++){
         let u=257+i*8;
         poly(z<0?t:BLACK,...project(u,-14.5,z*15.4),...project(u+4,-14.5,z*15.4),...project(u+4,-17.5,z*11.6),...project(u,-17.5,z*11.6));
       }
     }
     for(let j=0;j<5;j++)prism(256+j*6,259+j*6,-10,14,.8,BLACK,-16);
+    if(scout) {
+      prism(231,246,-9,4,10,BLACK,-18);
+      stud(...project(246,-7,-29),16,GUN);stud(...project(246,-8,-29),13,EDGE);
+      screw(...project(246,-6,-29),10);
+    }else if(carbine||vector){
+      prism(243,262,-16,11,2,BLACK,-16);
+      for(let j=0;j<3;j++)prism(245+j*6,247+j*6,-15,8,1.3,a,-18);
+    }
     screw(...project(252,-6,-16.3),6);
+    if(premium(skin)&&!skin.neymris&&X>24)emblem(skin,...project(233,12,-16),Math.min(1.25,X/65));
   }
 
+  // Cache the moving wrist and blade separately. A grip is shared by the two
+  // hands. Only the light sweep is painted dynamically over the blade edge.
+  const hand={x:-210,y:-76,w:284,h:580},blade={x:-65,y:-268,w:130,h:414};
+  const sat=x=>Math.max(0,Math.min(1,x));
+  const ease=x=>{x=sat(x);return x*x*(3-2*x)};
+  const stamp=s=>s.base+s.accent+s.trim+s.pattern+(s.neymris?'N':s.atlas?'A':s.franklin?'F':s.exclusive?'X':'');
+  function prepare(part,layer,scale,skin,gloves){
+    const id=stamp(layer==='hand'?gloves:skin)+'_'+scale;
+    if(id===part.id)return;
+    const c=part.canvas||(part.canvas=document.createElement('canvas'));
+    c.width=Math.ceil(part.w*scale);c.height=Math.ceil(part.h*scale);
+    const g=c.getContext('2d');
+    g.scale(scale,scale);g.translate(-part.x,-part.y);
+    model(g,'knife',skin,gloves,0,layer);
+    part.id=id;
+  }
+  function drawBlade(ctx,scale,type,skin,gloves,age,bob,wave,swing,kick,dip){
+    prepare(hand,'hand',Math.min(2,scale*1.35),skin,gloves);
+    if(type==='knife')prepare(blade,'blade',scale,skin,gloves);
+    const lift=1-ease(age/.32),turn=1-ease((age-.05)/.33);
+    const catchPose=Math.sin(Math.PI*sat((age-.28)/.31));
+    const arc=Math.sin(Math.PI*sat(age/.48)),cut=Math.sin(Math.PI*sat(swing));
+    function wrist(x,y,angle,size){
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ctx.scale(size,Math.abs(size));ctx.drawImage(hand.canvas,hand.x,hand.y,hand.w,hand.h);ctx.restore();
+    }
+    wrist(-208-28*cut-17*arc-10*bob,256+26*cut+128*lift-22*arc+wave+100*dip,.39+.12*arc+.13*cut,1.08);
+    // The wrist leads the blade and counter-rotates a little at the catch.
+    const x=273-342*cut-48*lift-60*arc+13*catchPose+kick*14;
+    const y=239+228*lift-64*arc+10*catchPose-45*cut-wave+147*dip;
+    const roll=-.36-.61*turn+.13*catchPose-.57*cut+.4*dip+bob*.028;
+    if(type==='knife'){
+      ctx.save();
+      ctx.translate(x,y);
+      const angle=.58-turn*3.12+catchPose*.24-1.51*cut+dip*.25;
+      ctx.rotate(angle);
+      // The foreshortening is maximal when the thin spine points at the eye.
+      ctx.scale(1-.48*Math.sin(Math.PI*turn),1);
+      ctx.translate(-7,-27);
+      ctx.drawImage(blade.canvas,blade.x,blade.y,blade.w,blade.h);
+      const gleam=(age-.26)/.29;
+      if(gleam>0&&gleam<1){
+        const u=-20+20*gleam,v=-55-174*gleam;
+        const shine=ctx.createRadialGradient(u,v,0,u,v,26);
+        shine.addColorStop(0,'#ffffff');shine.addColorStop(.28,'#fff8d58a');shine.addColorStop(1,'#ffffff00');
+        ctx.fillStyle=shine;ctx.fillRect(u-26,v-26,52,52);
+        ctx.beginPath();ctx.moveTo(u-16,v);ctx.lineTo(u,v-3);ctx.lineTo(u+14,v);
+        ctx.lineTo(u,v+3);ctx.closePath();ctx.fillStyle='#fffeeedd';ctx.fill();
+      }
+      ctx.restore();
+    }
+    wrist(x,y,roll,-1.36);
+  }
+  let equipped='',equippedAt=0,lastTime=-1;
+  function equip(){equipped=''}
   function draw(ctx,w,h,state) {
     if(!w||!h) return;
     const {type='rifle',time=0,bob=0,kick=0,flash=0,reload=0,swing=0,skin=fallback,gloves=fallback}=state;
     const ads=Math.max(0,Math.min(1,state.ads||0));
     const unit=h/720,scale=Math.max(.7,Math.min(2,Math.ceil(unit*4)/4));
-    const stamp=s=>s.base+s.accent+s.trim+s.pattern+(s.neymris?'N':'');
-    const key=type+stamp(skin)+stamp(gloves)+scale+'_'+Math.round(ads*50);
+    const id=type+stamp(skin)+stamp(gloves), now=performance.now()/1000;
+    if(id!==equipped||time<lastTime-.25){equipped=id;equippedAt=now}
+    lastTime=time;
+    // Keep movement and equip animation fluid even on a lower-rate remote simulation.
+    const age=now-equippedAt;
+    if((kick>0||swing>0||ads>.15||reload>0)&&age<.6)equippedAt=now-1;
+    const elapsed=now-equippedAt;
+    const dip=Math.sin(Math.PI*reload),wave=(1-.84*ads);
+    const stride=Math.sin(now*8)*bob;
+    const dx=stride*11*wave+kick*7;
+    const dy=(Math.sin(now*2.1)*2.1+Math.cos(now*16)*6*bob)*wave;
+    if(type==='knife'||type==='gloves'){
+      ctx.save();ctx.translate(w*.5+dx*unit,h*.5+dy*unit);ctx.scale(unit,unit);
+      drawBlade(ctx,scale,type,skin,gloves,elapsed,stride,Math.cos(now*8)*5*bob,swing,kick,dip);
+      ctx.restore();return;
+    }
+    const key=id+scale+'_'+Math.round(ads*32);
     if(key!==previous) {
       if(!buffer)buffer=document.createElement('canvas');
       const W=Math.ceil(width*scale),H=Math.ceil(height*scale);
@@ -676,12 +973,18 @@
       g.scale(scale,scale);g.translate(-left,-top);
       muzzle=null;model(g,type,skin,gloves,ads); previous=key;
     }
-    const dip=Math.sin(Math.PI*reload), slash=Math.sin(Math.PI*swing), wave=(1-.84*ads);
-    const dx=Math.sin(time*8)*11*bob*wave+kick*7-305*slash;
-    const dy=(Math.sin(time*2.1)*2.1+Math.cos(time*16)*6*bob)*wave+dip*133+kick*10-63*slash;
-    ctx.save();ctx.translate(w*.5+dx*unit,h*.5+dy*unit);ctx.scale(unit,unit);
+    const light=type==='pistol'||type==='vector'||type==='smg';
+    const heavy=type==='lmg'||type==='sniper'||type==='shotgun';
+    const t=elapsed/(light?.34:heavy?.51:.43);
+    const rise=1-ease(t*1.38),arc=Math.sin(Math.PI*sat(t));
+    const settle=Math.sin(Math.PI*sat((t-.45)/.55));
     const force=type==='heavy'||type==='shotgun'?1.75:1;
-    ctx.translate(200,280);ctx.rotate(kick*.062*force+dip*.46-.34*slash);ctx.translate(-200,-280);
+    const travelX=dx-53*rise-43*arc+18*settle-47*dip;
+    const travelY=dy+dip*128+kick*10+rise*225-18*settle;
+    ctx.save();ctx.translate(w*.5+travelX*unit,h*.5+travelY*unit);ctx.scale(unit,unit);
+    // Pivot around the shoulder rather than the centre of the screen.
+    const angle=kick*.062*force+dip*.46-.47*rise-.16*arc+.09*settle+stride*.016*wave;
+    ctx.translate(200,280);ctx.rotate(angle);ctx.translate(-200,-280);
     if(flash>0&&muzzle) {
       ctx.save();ctx.translate(...muzzle);
       const f=flash*(type==='pistol'?52:76);
@@ -697,5 +1000,5 @@
     }
     ctx.drawImage(buffer,left,top,width,height);ctx.restore();
   }
-  window.Armory={icon,draw};
+  window.Armory={icon,draw,equip};
 })();

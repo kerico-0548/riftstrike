@@ -13,18 +13,19 @@
 .buyPanel h2{position:absolute;margin:0;font-size:1.56em;line-height:2em;height:1.8em;top:2.15vh}
 .buyTitle{height:3em;display:flex;justify-content:space-between;align-items:center;margin:0 0 1.55vh 10em;color:#bfceda}
 .buyTitle b{border:1px solid #75dbc250;background:#112f2c;color:#95f7cc;border-radius:3px;font-size:1.22em;padding:.42em .89em}
-.buyGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:min(1.6vh,14px);flex:1;min-height:0}
-.buyGrid button{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);border:1px solid #9ebac54d;background:radial-gradient(ellipse at 40% 60%,#3b4c5e9c,transparent 75%),linear-gradient(145deg,#2a3746,#131c27);padding:min(1.65vh,1.1em);border-radius:3px;gap:.23em;text-align:left;overflow:hidden;min-height:0}
+.buyGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:min(1.2vh,11px);flex:1;min-height:0}
+.buyGrid button{display:grid;grid-column:span 2;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);border:1px solid #9ebac54d;background:radial-gradient(ellipse at 40% 60%,#3b4c5e9c,transparent 75%),linear-gradient(145deg,#2a3746,#131c27);padding:min(1.35vh,.7em);border-radius:3px;gap:.23em;text-align:left;overflow:hidden;min-height:0}
+.buyGrid [data-slot="secondary"]{grid-column:span 3;background:radial-gradient(ellipse at 45% 60%,#43395485,transparent 75%),linear-gradient(145deg,#303449,#171e29)}
 .buyGrid button.selected{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot);background:radial-gradient(ellipse at 35% 30%,#ff944336,transparent 68%),linear-gradient(125deg,#3b231b,#201d1b)}
 .buyGrid button:disabled{opacity:.5}
 .buyGrid button:disabled .buyBottom b{color:#ff9e84}
-.buyGrid .sample{height:100%;min-height:0;width:100%;padding:.2em 0}
+.buyGrid .sample{height:100%;min-height:0;width:100%;padding:.1em 0;overflow:hidden}
 .buyGrid .sample svg,.favGuns svg{width:100%;height:100%}
 .buyTop,.buyBottom,.buyBottom span{display:flex;align-items:center;justify-content:space-between;gap:.35em}
 .buyTop b{font-size:1.13em}
-.buyTop span{color:#c0cedb;font-size:.82em;text-overflow:ellipsis;overflow:hidden}
+.buyTop span{color:#c0cedb;font-size:.78em;text-overflow:ellipsis;overflow:hidden}
 .buyBottom span{color:#a9bacb;font-size:.89em}.buyBottom span i{width:1em;height:1em}
-.buyBottom b{color:#9cecc9}
+.buyBottom b{color:#9cecc9;font-size:.94em}
 .buyGrid button.selected .buyBottom b{color:#ffac68}
 .favStar{position:absolute;left:6%;top:24%;color:#ffcc59;font-size:1em;text-shadow:0 2px 2px #121314}
 .buyFoot{display:flex;align-items:center;gap:.65em;padding-top:2vh}
@@ -39,13 +40,15 @@
  .extras{font-size:max(11px,1.44vw);top:3vh}
  #panel.buyPanel{width:min(94vw,193vh);height:94vh;font-size:clamp(10.5px,min(1.51vw,3.1vh),15px)}
  .buyTop span{font-size:.78em}
- .buyGrid button{padding:1.5vh 1.04vw}
+ .buyGrid button{padding:1.35vh .7vw}
  .favGuns .ghost{padding:.5em}
  .favGuns .sample{height:10vh}
 }
 @media(max-width:745px){
  .shopExtras i:not(.coin){display:none}
  .buyTitle{font-size:.9em}.buyFoot .ghost{font-size:.92em}
+ .buyGrid button{gap:.1em}
+ .buyBottom{gap:.12em}.buyBottom span{gap:.15em}
  .filters{font-size:.91em}
  .filters button,.filters select{padding:.5em}
  #panel .row{gap:.5em}
@@ -56,6 +59,19 @@
  .filters{font-size:10px}.filters button,.filters select{padding:.5em .38em}
  .buyTitle span,#buyKit{font-size:.84em}
  .buyTop span{font-size:.71em}
+ .buyGrid [data-slot="primary"] .buyTop span,.buyBottom span i:not(.coin){display:none}
+ .buyGrid [data-slot="primary"] .buyBottom span{position:absolute;right:.55em;top:.62em;font-size:.81em}
+ .buyGrid [data-slot="primary"] .buyBottom{justify-content:center}
+ .buyGrid button{padding:.75vh .7vw}
  .extras button{padding:.5em}
 }
 @media(min-height:790px){.buyPanel h2{top:24px}}
+@media(min-height:531px) and (max-width:1020px){
+ #panel.buyPanel{font-size:clamp(11px,1.42vw,14px)}
+}
+@media(max-height:300px){
+ #panel.buyPanel{height:98vh;width:min(97vw,226vh);font-size:10px;padding:1.5vh 1.5vw}
+ .buyGrid .buyTop span,.buyBottom span i:not(.coin){display:none}
+ .buyTitle{height:2.55em}
+ .buyFoot button{height:32px}
+}

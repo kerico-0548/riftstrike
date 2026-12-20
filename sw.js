@@ -1,8 +1,8 @@
 // Cache only this game's public assets, never a user profile or URL fragment.
-const key='riftstrike-static-v5';
+const key='riftstrike-static-v6';
 const files=['./','index.html','lobby.webp','canyon.webp','port.webp','mark.svg','icon-192.png','icon-512.png',
 'manifest.webmanifest','style.css','rubik.woff2','audio.js','arsenal.js','cpu.js','renderer.js','game.js','menu.js',
-'canyon.js','port.js','sim.js','objective.js','soldier.js','buy.css','buy.js','cases.css','cases.js','upgrade.css','upgrade.js','radio.js','newyork.webp','newyork.js','grenades.js','utility.css','utility.js','direct.js','party.js','party.css','duo.js','lan.js','relay.js','promo.css','promo.js','avatar.webp','collection.css'];
+'canyon.js','port.js','sim.js','objective.js','soldier.js','buy.css','buy.js','cases.css','cases.js','upgrade.css','upgrade.js','radio.js','newyork.webp','newyork.js','grenades.js','utility.css','utility.js','direct.js','party.js','party.css','duo.js','lan.js','relay.js','promo.css','promo.js','avatar.webp','collection.css','chernobyl.js','chernobyl.webp','goals.css','goals.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const item of await caches.keys())if(item.startsWith('riftstrike-static-')&&item!==key)await caches.delete(item);

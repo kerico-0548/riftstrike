@@ -30,12 +30,14 @@ function icon(k){
 const ico=k=>'<i>'+icon(k)+'</i>',coin='<i class="coin"></i>';
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 $('sparks').innerHTML=Array.from({length:27},(_,k)=>`<b style="left:${Math.random()*100}%;top:${50+Math.random()*53}%;animation-duration:${2+Math.random()*4}s;animation-delay:-${Math.random()*6}s"></b>`).join('');
-const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон',newyork:'Нью-Йорк'};
+const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон',newyork:'Нью-Йорк',chernobyl:'Чернобыль'};
 const factions=['Спецназ','Террористы'];
-const types=Object.keys(Weapons),labels=['Винтовки','Пистолеты-пулемёты','Снайперские','Пистолеты','Ножи','Перчатки','Дробовики','Пулемёты','Марксманские винтовки','Тяжёлые пистолеты'];
-const primaries=types.filter(k=>Weapons[k].slot==='primary');
-const classLabels={rifle:'Автомат',smg:'Пистолет-пулемёт',sniper:'Снайперская',shotgun:'Дробовик',lmg:'Пулемёт',dmr:'Полуавтомат',pistol:'Пистолет',heavy:'Тяжёлый пистолет'};
-const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический','Неймрис'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272','#ffda7c'];
+const grenadeNames={frag:'Осколочная',flash:'Световая',smoke:'Дымовая'};
+const types=[...Object.keys(Weapons),...Object.keys(grenadeNames)];
+const primaries=types.filter(k=>Weapons[k]?.slot==='primary');
+const classLabels={rifle:'Автомат',smg:'Пистолет-пулемёт',sniper:'Снайперская винтовка',shotgun:'Дробовик',lmg:'Пулемёт',dmr:'Полуавтомат',pistol:'Пистолет',heavy:'Тяжёлый пистолет',
+ carbine:'Карабин',vector:'Скорострельный ПП',scout:'Лёгкая снайперская',knife:'Нож',gloves:'Перчатки',frag:'Граната',smoke:'Граната',flash:'Граната'};
+const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический','Неймрис','Атлас','Франклин','Основатель'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272','#ffda7c','#c9a9ff','#80f4bb','#ff7995'];
 const patterns=[
 'Графит 364251 19232e 788b9b','Вулкан 19212e ff672a ece8df','Радиант 25154a c94bf5 59faff','Тайфун 0c416e 25d6ea e7f8ff',
 'Фантом 1d2332 ef225e ffc3b1','Пустыня a76d39 f5c978 6d402f','Неон 092327 b2ff21 2dbabb','Сакура 382f50 f69abe fdf7e5',
@@ -54,7 +56,7 @@ const patterns=[
 'Голограмма 513fb2 57ffd9 eba6fa','Айсберг 063355 a7edf5 fdfdff','Искра 1c1723 ff8c12 ff363c','Лазурь 1c4097 29a1ff f5ff66',
 'Керамика f7f5ed 214693 c49b65','Пион 621b43 ed789a f9e9e7','Скорпион 20130b 986c27 effe54','Каскад 023d43 15a6af a4fdf4',
 'Вольт 142347 ffd91c dcf4ff','Каньон 762c15 e8803b ffce98','Бархат 451964 9c45bd fde0aa','Северное_сияние 070838 20f6a0 da6bff'];
-const marketLimit=100000,catalog=[],byID={};
+const marketLimit=600000,catalog=[],byID={};
 function listSkin(item){
  item.price=Math.min(marketLimit,item.price);
  catalog.push(item);byID[item.id]=item;
@@ -70,7 +72,7 @@ patterns.forEach((s,j)=>{
 });
 // Stable IDs keep the collection separate from numbered patterns in older saves.
 const neymris=[
- ['knife',   'Корона',   marketLimit,'#08142b','#ffbf46','#3eefff'],
+ ['knife',   'Корона',       100000,'#08142b','#ffbf46','#3eefff'],
  ['gloves',  'Регалии',       95000,'#111936','#ffcb63','#64eeff'],
  ['sniper',  'Полярис',       85000,'#081c38','#ffd280','#4fbaff'],
  ['rifle',   'Солярис',       78000,'#12162e','#ffac38','#56f9fc'],
@@ -83,27 +85,62 @@ const neymris=[
 ];
 for(const [type,name,price,base,accent,trim] of neymris){
  listSkin({id:type+'-neymris',type,k:types.indexOf(type),name,price,rarity:5,
-   collection:'Неймрис',skin:{base,accent,trim,pattern:8,neymris:true}});
+   series:'neymris',collection:'Неймрис',skin:{base,accent,trim,pattern:8,neymris:true}});
 }
+// Premium prices are given in thousands of coins. Stable type-based IDs keep saves portable.
+const premiumSkins=[
+ ['knife',  'Меридиан',280,'Эталон',600],
+ ['gloves', 'Аврора',270,'Президент',575],
+ ['sniper', 'Андромеда',250,'Сотня',550],
+ ['rifle',  'Орион',235,'Казначей',525],
+ ['scout',  'Вега',225,'Изумруд',505],
+ ['carbine','Кассиопея',215,'Федерал',485],
+ ['dmr',    'Кентавр',210,'Вексель',470],
+ ['lmg',    'Титан',205,'Резерв',455],
+ ['vector', 'Персей',195,'Филадельфия',430],
+ ['shotgun','Сверхновая',185,'Золотой фонд',410],
+ ['smg',    'Пегас',180,'Капитал',390],
+ ['heavy',  'Арктур',165,'Монетный двор',375],
+ ['pistol', 'Спика',160,'Либерти',350],
+ ['frag',   'Метеор',150,'Слиток',330],
+ ['flash',  'Вспышка',140,'Карат',315],
+ ['smoke',  'Туманность',130,'Печать',300]
+];
+for(const [type,atlasName,atlasPrice,franklinName,franklinPrice] of premiumSkins){
+ const k=types.indexOf(type),v=k%4;
+ if(k<0)continue;
+ listSkin({id:type+'-atlas',type,k,name:atlasName,price:atlasPrice*1000,rarity:6,series:'atlas',collection:'Атлас',
+   skin:{base:['#151438','#111b44','#231643','#151932'][v],accent:['#ae81ff','#986af8','#b593ff','#8171fe'][v],trim:'#9cf5ff',pattern:9,atlas:true}});
+ listSkin({id:type+'-franklin',type,k,name:franklinName,price:franklinPrice*1000,rarity:7,series:'franklin',collection:'Франклин',
+   skin:{base:['#082b27','#10392c','#0a322d','#0a2124'][v],accent:['#edc368','#ffd476','#ebbc56','#ffdc90'][v],trim:'#6bf0b3',pattern:10,franklin:true}});
+}
+// The founder set is deliberately absent from the marketplace and the upgrade pool.
+for(const [type,name] of [['knife','Первый клинок'],['gloves','Красная нить']]){
+ const id=type+'-dev';
+ byID[id]={id,type,k:types.indexOf(type),name,price:0,rarity:8,series:'exclusive',collection:'Основатель',
+   skin:{base:'#170e1a',accent:'#fd3258',trim:'#ffe28a',pattern:11,exclusive:true}};
+}
+const finishClass=o=>o.series?' special '+o.series:'';
 const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
 let data={nick:'Игрок',coins:2500,dev:false,owned:[...types.map(t=>t+'0'),'rifle1'],eq:{...defaultEquip},primary:'rifle',team:0,mode:0,map:'port',
  sens:1,volume:.55,music:.45,voice:.85,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
 try{Object.assign(data,JSON.parse(localStorage.getItem('rift:1')||'{}'))}catch{}
 data.allyLevel??=data.level;data.enemyLevel??=data.level;
 $('social').onclick=()=>Party.open();
-// Migrate the original six equipment slots without resetting the player's collection.
-data.owned=Array.from(new Set([...data.owned.filter(id=>byID[id]),...types.map(t=>t+'0'),'rifle1']));
+// Keep all existing equipment and append the free defaults for new slots.
+const allowedSkin=o=>o?.skin&&(!o.skin.exclusive||data.dev===true);
+data.owned=Array.from(new Set([...data.owned.filter(id=>allowedSkin(byID[id])),...types.map(t=>t+'0'),'rifle1']));
 data.eq={...defaultEquip,...data.eq};
 for(const t of types)if(!data.owned.includes(data.eq[t])||byID[data.eq[t]]?.type!==t)data.eq[t]=defaultEquip[t];
 if(!primaries.includes(data.primary))data.primary='rifle';
 function equip(o){
- if(!data.owned.includes(o.id))return;
+ if(!allowedSkin(o)||!data.owned.includes(o.id))return;
  data.eq[o.type]=o.id;
  if(primaries.includes(o.type))data.primary=o.type;
 }
 const save=()=>{try{localStorage.setItem('rift:1',JSON.stringify(data))}catch{notice('Для сохранения прогресса нужен доступ к хранилищу браузера')}};
 const current=t=>byID[data.eq[t]],skin=t=>current(t).skin;
-const nameOf=t=>Weapons[t].name,thumb=o=>Armory.icon(o.type,o.skin);
+const nameOf=t=>grenadeNames[t]||Weapons[t].name,thumb=o=>Armory.icon(o.type,o.skin);
 const tone=o=>'--rarity:'+colors[o.rarity]+';--tone:'+colors[o.rarity]+'3d';
 const click=()=>{Sfx.init();Sfx.volume(data.volume);Sfx.play('click')};
 let tab='lobby',category='all',toastTimer,closeAction=null;
@@ -138,15 +175,17 @@ function changeTab(next,filter='all'){
  $('toast').hidden=true;
  tab=next;$('lobby').hidden=next!=='lobby';$('shop').hidden=next!=='market'&&next!=='inventory';
  if($('promo'))$('promo').hidden=next!=='promo';
+ if($('goals'))$('goals').hidden=next!=='goals';
  document.querySelectorAll('[data-tab]').forEach(k=>k.classList.toggle('selected',k.dataset.tab===tab));
  if(tab==='promo')window.Promo?.show();
+ if(tab==='goals')window.Goals?.show();
  if(!$('shop').hidden){category=filter;$('weaponFilter').value='';listShop()}
  refresh();
 }
 document.querySelectorAll('[data-tab]').forEach(k=>k.onclick=()=>changeTab(k.dataset.tab));
 document.querySelectorAll('.mode').forEach(k=>k.onclick=()=>{data.mode=+k.dataset.mode;save();refresh()});
 $('map').onclick=()=>{
- modal('Карта',`<div class="twocol mapOptions">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${['Грузовой терминал','Радиообсерватория','Манхэттен'][i]}</span></button>`).join('')}</div>`,true);
+ modal('Карта',`<div class="twocol mapOptions">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${['Грузовой терминал','Радиообсерватория','Манхэттен','Припять'][i]}</span></button>`).join('')}</div>`,true);
  document.querySelectorAll('[data-map]').forEach(k=>k.onclick=()=>{data.map=k.dataset.map;save();refresh();closePanel()});
 };
 $('team').onclick=()=>{
@@ -160,7 +199,11 @@ $('kit').onclick=()=>{
 document.querySelectorAll('.shopExtras button').forEach(k=>k.setAttribute('aria-label',k.textContent.trim()));
 document.querySelectorAll('[data-cases]').forEach(k=>k.onclick=()=>window.showCases());
 document.querySelectorAll('[data-upgrade-open]').forEach(k=>k.onclick=()=>window.showUpgrade());
-$('weaponFilter').innerHTML='<option value="">Все модели</option>'+types.filter(t=>Weapons[t].slot).map(t=>'<option value="'+t+'">'+nameOf(t)+'</option>').join('');
+const modelOptions=list=>list.map(t=>'<option value="'+t+'">'+nameOf(t)+'</option>').join('');
+$('weaponFilter').setAttribute('aria-label','Тип предмета или модель');
+$('weaponFilter').innerHTML='<option value="">Все типы</option><option value="guns">Оружие</option><option value="grenades">Гранаты</option><option value="knife">Ножи</option><option value="gloves">Перчатки</option>'+
+ '<optgroup label="Модели оружия">'+modelOptions(types.filter(t=>Weapons[t]?.slot))+'</optgroup>'+
+ '<optgroup label="Тип гранаты">'+modelOptions(Object.keys(grenadeNames))+'</optgroup>';
 $('weaponFilter').onchange=()=>listShop();
 function stats(arr,titles){return '<div class="stats">'+arr.map((n,k)=>`<div class="stat"><b>${n}</b><small>${titles[k]}</small></div>`).join('')+'</div>'}
 $('profile').onclick=()=>{
@@ -193,7 +236,7 @@ function settings(back){
 function help(back){
  modal('Как играть',`<p><b>Телефон.</b> Веди левым пальцем для движения, правым поворачивай камеру. Удерживай кнопку с пулей для стрельбы. На ней тоже можно вести прицел. Чтобы сменить оружие, нажми на его значок.</p>
  <p><b>ПК.</b> Ходьба — WASD, огонь — ЛКМ, прицел — ПКМ, прыжок — пробел, перезарядка — R. Оружие — 1, 2, 3. Пауза — Esc.</p>
- <p><b>Закупка.</b> В начале раунда выбери основное оружие и пистолет за кредиты матча. До нажатия «В бой» можно изменить выбор без потери кредитов. Для экономии можно взять только бесплатный P-18. Чтобы снова стрелять из DMR-14, отпусти и нажми огонь.</p>
+ <p><b>Закупка.</b> В начале раунда выбери основное оружие и пистолет за кредиты матча. До нажатия «В бой» можно изменить выбор без потери кредитов. Для экономии можно взять только бесплатный P-18. Для каждого выстрела из DMR-14 и S-40 нажимай огонь заново.</p>
  <p><b>Гранаты.</b> Выбери гранаты при закупке. В матче наведи прицел и коснись значка гранаты. На ПК клавиши Z, X и C бросают осколочную, световую и дымовую соответственно.</p>
  <p><b>Закладка бомбы.</b> За атаку выбери A или B. С бомбой войди в размеченный круг и удерживай кнопку установки или E три секунды. В начале раунда бомбу можно передать боту кнопкой G. Если её уронили, подойди, чтобы подобрать.</p>
  <p>За спецназ защищай оба плента. Подойди к установленной бомбе и удерживай разминирование или E пять секунд. Даже если все противники выбыли, нужно успеть до взрыва. Движение и стрельба прерывают действие.</p>
@@ -211,40 +254,42 @@ async function fullscreen(toggle=false){
  }catch{if(toggle)notice('Браузер не поддерживает полноэкранный режим')}
 }
 $('expand').onclick=$('turn').onclick=()=>fullscreen(true);
-const shopOptions={all:'Все',neymris:'Неймрис',guns:'Оружие',knife:'Ножи',gloves:'Перчатки'};
+const shopOptions={all:'Все',franklin:'Франклин',atlas:'Атлас',neymris:'Неймрис'};
 $('categories').innerHTML=Object.entries(shopOptions).map(([v,n])=>`<button class="filter" data-cat="${v}">${n}</button>`).join('');
 const shopFilters=$('categories').querySelectorAll('button');
-shopFilters.forEach(k=>k.onclick=()=>{category=k.dataset.cat;$('weaponFilter').value='';listShop()});
+shopFilters.forEach(k=>k.onclick=()=>{category=k.dataset.cat;listShop()});
+const featuredSkins=['knife-franklin','gloves-atlas','frag-franklin','carbine41','scout-franklin','vector-atlas','knife-neymris','smoke18','rifle-franklin','flash-atlas','pistol23','gloves-franklin',
+ 'heavy43','smg47','shotgun-atlas','sniper-neymris','dmr44','rifle41','gloves-neymris','shotgun59','lmg54','knife64','gloves56','pistol60','sniper63','shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
+const featureRank=new Map(featuredSkins.map((id,i)=>[id,i]));
+const matchesType=(o,model)=>!model||o.type===model||(model==='guns'&&Weapons[o.type]?.slot)||(model==='grenades'&&grenadeNames[o.type]);
 function listShop(keep=false){
  shopFilters.forEach(k=>{
    const active=k.dataset.cat===category;
    k.classList.toggle('selected',active);k.setAttribute('aria-pressed',String(active));
  });
- $('weaponFilter').hidden=category!=='guns';
- const owned=id=>data.owned.includes(id),sort=$('sort').value,model=$('weaponFilter').value;
- let rows=catalog.filter(i=>(tab==='inventory'?owned(i.id):i.price>0)&&(
-   category==='all'||category===i.type||category==='neymris'&&i.skin.neymris||
-   category==='guns'&&Weapons[i.type].slot&&(!model||model===i.type)));
+ $('weaponFilter').hidden=false;
+ const owned=new Set(data.owned),sort=$('sort').value,model=$('weaponFilter').value;
+ const pool=tab==='inventory'?data.owned.map(id=>byID[id]).filter(allowedSkin):catalog.filter(o=>o.price>0);
+ const rows=pool.filter(o=>(category==='all'||category===o.series)&&matchesType(o,model));
  if(sort==='rare')rows.sort((a,b)=>b.rarity-a.rarity);
  else if(sort!=='popular')rows.sort((a,b)=>(a.price-b.price)*(sort==='up'?1:-1));
- else if(tab==='market'&&category!=='neymris'){
-    const featured=['knife-neymris','rifle41','gloves-neymris','dmr44','rifle-neymris','shotgun59','heavy43','lmg54','knife64','gloves56','pistol60','smg47','sniper63','shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
-    const rank=id=>featured.includes(id)?featured.indexOf(id):100;
-    rows.sort((a,b)=>rank(a.id)-rank(b.id));
- }
+ else if(tab==='inventory')rows.sort((a,b)=>b.rarity-a.rarity||b.price-a.price);
+ else if(category==='all')rows.sort((a,b)=>(featureRank.get(a.id)??100)-(featureRank.get(b.id)??100));
  const list=$('items'),old=keep?list.scrollTop:0;
  list.replaceChildren();let j=0;
- if(!rows.length&&category==='neymris'){
+ if(!rows.length){
    list.onscroll=null;
-   list.innerHTML='<div class="ny-empty"><span>В инвентаре пока нет скинов «Неймрис».</span><button class="ghost" id="nyMarket">Открыть коллекцию</button></div>';
-   $('nyMarket').onclick=()=>changeTab('market','neymris');
+   const canBuy=tab==='inventory'&&catalog.some(o=>o.series===category&&matchesType(o,model));
+   const why=canBuy?'В инвентаре пока нет таких скинов из коллекции «'+shopOptions[category]+'».':'В этой коллекции нет выбранного типа предметов.';
+   list.innerHTML='<div class="ny-empty"><span>'+why+'</span><button class="ghost" id="nyMarket">'+(canBuy?'Открыть коллекцию':'Все типы')+'</button></div>';
+   $('nyMarket').onclick=()=>{if(canBuy)changeTab('market',category);$('weaponFilter').value=canBuy?model:'';listShop()};
    return;
  }
  function more(){
    const batch=rows.slice(j,j+25);j+=25;
    list.insertAdjacentHTML('beforeend',batch.map(o=>{
-     const status=owned(o.id)?data.eq[o.type]===o.id?'Надето':'В инвентаре':'';
-     return `<button class="tile${o.skin.neymris?' neymris':''}" data-item="${o.id}" style="${tone(o)}"><small>${nameOf(o.type)}</small><span class="flag">${rarities[o.rarity]}</span><div class="sample">${thumb(o)}</div><b>${o.name}</b><span class="price ${status?'status':''}">${status||coin+' '+fmt(o.price)}</span></button>`;
+     const status=owned.has(o.id)?data.eq[o.type]===o.id?'Надето':'В инвентаре':'';
+     return `<button class="tile${finishClass(o)}" data-item="${o.id}" style="${tone(o)}"><small>${nameOf(o.type)}</small><span class="flag">${rarities[o.rarity]}</span><div class="sample">${thumb(o)}</div><b>${o.name}</b><span class="price ${status?'status':''}">${status||coin+' '+fmt(o.price)}</span></button>`;
    }).join(''));
  }
  more();while(j<rows.length&&list.scrollHeight<old+list.clientHeight*1.35)more();list.scrollTop=old;
@@ -253,12 +298,13 @@ function listShop(keep=false){
 $('sort').onchange=()=>listShop();
 $('items').onclick=e=>{const el=e.target.closest('[data-item]');if(el)detail(byID[el.dataset.item])};
 function detail(o){
+ if(!allowedSkin(o)||(o.skin.exclusive&&!data.owned.includes(o.id)))return;
  const own=data.owned.includes(o.id),active=data.eq[o.type]===o.id,sell=Math.floor(o.price*.8);
  const action=own?(active?'Надето':'Надеть'):'Купить '+coin+fmt(o.price);
  const tradable=own&&o.price>0&&o.id!=='rifle1';
  const upgrade=tradable&&o.price<marketLimit;
- modal(nameOf(o.type)+' · '+o.name,`<div class="display${o.skin.neymris?' neymris':''}" style="${tone(o)}">${thumb(o)}</div>
- <div class="row"><span style="color:${colors[o.rarity]}">${o.collection?'Коллекция «'+o.collection+'»':rarities[o.rarity]}</span><span>${own&&o.price?coin+' '+fmt(o.price):labels[o.k]}</span></div>
+ modal(nameOf(o.type)+' · '+o.name,`<div class="display${finishClass(o)}" style="${tone(o)}">${thumb(o)}</div>
+ <div class="row"><span style="color:${colors[o.rarity]}">${o.collection?'Коллекция «'+o.collection+'»':rarities[o.rarity]}</span><span>${o.skin.exclusive?'Для разработчиков':own&&o.price?coin+' '+fmt(o.price):classLabels[o.type]}</span></div>
  <div class="row">${upgrade?'<button class="ghost" id="goUp">Апгрейд</button>':''}${tradable?'<button class="ghost" id="sell">Продать '+coin+fmt(sell)+'</button>':''}<button id="action" class="primary" ${active?'disabled':''}>${action}</button></div>`);
  $('action').onclick=()=>{
    if(!own){
