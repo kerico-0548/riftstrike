@@ -13,6 +13,7 @@
   const premium=s=>s.neymris||s.atlas||s.franklin||s.exclusive;
   // Polished edges in platinum, gold, dark brass, and burnished copper.
   function alloy(s) {
+    if(s.polar)return ['#fff',s.trim,'#5394c9','#12324b',s.accent,'#547295'];
     if(s.atlas)return ['#fff',s.trim,'#697ac3','#252345','#d0ceff','#4a5483'];
     if(s.exclusive)return ['#fff7dd',s.trim,'#d0572b','#531325',s.trim,'#bb5d26'];
     return ['#fff4c6',s.accent,'#a46420','#643109',s.accent,'#8f5214'];
@@ -22,6 +23,12 @@
   // Keep the same facet geometry on the cards and the equipped items.
   function crest(s,paint) {
     const {base:b,accent:a,trim:t}=s;
+    if(s.polar){
+      paint(SHADOW,[0,-21,6,-6,20,0,6,6,0,21,-6,6,-20,0,-6,-6]);
+      paint(a,[0,-19,4,-4,18,0,4,4,0,19,-4,4,-18,0,-4,-4]);
+      paint(t,[-12,-12,0,-5,12,-12,5,0,12,12,0,5,-12,12,-5,0]);
+      paint(b,[0,-7,7,0,0,7,-7,0]);paint('#fff',[0,-4,4,0,0,4,-4,0]);return;
+    }
     if(s.atlas) {
       // North star cut in eight mirrored facets.
       paint(SHADOW,[0,-18,8,-9,16,0,8,9,0,18,-8,9,-16,0,-8,-9]);
@@ -65,6 +72,13 @@
   // Motifs are shared between the flat art and projected 3D surfaces.
   function finish(s, paint) {
     const {base:b,accent:a,trim:t} = s;
+    if(s.polar){
+      paint('#284e79',[0,0,64,0,64,7,34,27,22,18,0,35]);
+      paint('#7660cc',[0,12,16,2,43,22,64,9,64,23,47,37,18,14,0,21]);
+      paint(a,[0,8,15,0,38,26,64,4,64,13,39,33,13,9,0,17]);
+      paint(t,[0,34,26,15,35,28,64,14,41,33,28,23,15,31]);
+      paint('#fff',[47,3,48,8,53,9,48,10,47,15,46,10,41,9,46,8]);return;
+    }
     if(s.atlas){
       // Carved amethyst and frosted cyan ridges.
       paint(tone(b,39),[0,0,64,0,38,19,29,39]);
@@ -292,7 +306,7 @@
         rect(142,90,81,10,metal,1)+rect(142,151,78,10,metal,2)+
         rect(146,63,75,17,BLACK)+rep(7,i=>rect(151+i*10,66,8,24,'#c38b37',3)+rect(151+i*10,72,8,9,metal)+rect(153+i*10,83,3,6,'#ffe294'))+
         rect(226,68,31,12,GUN,3)+rect(230,70,16,7,EDGE,1)+screw(233,92)+screw(264,68);
-    } else if(type==='pistol') {
+    } else if(type==='pistol'||type==='burst') {
       trans='translate(65 13) rotate(7 140 70) scale(1.05)';
       body=path('M95 65L204 69L178 105H127Q98 98 95 65Z',GUN)+
         path('M105 73L172 78L163 99H130Q107 96 105 73Z','#0a121b','opacity=".52"')+
@@ -307,6 +321,12 @@
         rep(7,i=>path('M'+(182+i*6)+' 26l4 0l-7 27l-4 0Z',BLACK))+
         rep(4,i=>rect(51+i*10,36,5,14,BLACK,2))+
         rect(112,23,54,16,BLACK,2)+rect(118,25,45,10,metal,1)+screw(144,66)+screw(188,74);
+      if(type==='burst'){
+        body+=rect(15,21,34,39,BLACK,4)+rect(17,24,28,32,plate,3)+rep(3,i=>rect(21+i*7,28,4,21,BLACK,1))+
+          rect(55,70,68,16,GUN,3)+rect(64,78,43,3,t)+rect(179,9,40,13,metal,3)+
+          path('M181 143L241 130L247 154L185 165Z',plate)+path('M184 156L245 143L247 154L185 165Z',BLACK)+
+          rep(3,i=>path('M'+(99+i*12)+' 47l8 0l-4 9l-8 0Z',a));
+      }
     } else {
       const scout=type==='scout',vector=type==='vector',carbine=type==='carbine';
       let dmr=type==='dmr',long=type==='sniper'||dmr||scout,compact=type==='smg'||vector;
@@ -399,7 +419,7 @@
         path('M217 47L218 28H232L251 41V47Z',GUN)+rect(216,28,4,15,a)+dot(238,42,5,BLACK)+dot(238,42,3,EDGE);
     }
     if(premium(s)&&type!=='knife'&&type!=='gloves') {
-      const positions={heavy:[227,116,.83],pistol:[199,111,.78],shotgun:[356,98,.97],lmg:[181,126,1.26]};
+      const positions={burst:[199,111,.8],heavy:[227,116,.83],pistol:[199,111,.78],shotgun:[356,98,.97],lmg:[181,126,1.26]};
       body+=emblem(...(positions[type]||[260,80,.92]));
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 420 180" aria-hidden="true">'+defs+'<g transform="'+trans+'">'+body+'</g></svg>';
@@ -517,8 +537,8 @@
     }
 
     const scout=type==='scout',vector=type==='vector',carbine=type==='carbine';
-    const side=type==='pistol',scope=type==='sniper'||scout,short=type==='smg'||vector;
-    const muzzleX=side?112:type==='heavy'?72:vector?55:carbine?29:short?47:0;
+    const burst=type==='burst',side=type==='pistol'||burst,scope=type==='sniper'||scout,short=type==='smg'||vector;
+    const muzzleX=burst?90:side?112:type==='heavy'?72:vector?55:carbine?29:short?47:0;
     const pump=type==='shotgun',belt=type==='lmg',dmr=type==='dmr',heavy=type==='heavy';
     const X=(side?73:short?81:heavy?79:belt?99:94)*(1-ads),Y=(side?68:short?82:pump?69:74)+ads*(scope?44:0);
     // x runs from muzzle to shoulder, y is down, z is right.
@@ -643,6 +663,11 @@
     }
     if(side) {
       glove(X*2.9+56,282,1.56,-.44,true);
+      if(burst){
+        prism(90,122,-11,19,11,print);
+        for(let i=0;i<3;i++)prism(94+i*8,98+i*8,-11.8,1,8,BLACK);
+        prism(118,170,11,11,9,EDGE);
+      }
       prism(112,128,-5,10,5,GUN);
       prism(121,222,-5,25,11,GUN);
       prism(158,239,9,38,11,BLACK);
@@ -657,6 +682,11 @@
       for(let i=0;i<4;i++)prism(159+i*7,162+i*7,-15.2,.6,5,BLACK);
       for(let j=0;j<7;j++) prism(210+j*4,212+j*4,-10,15,1,BLACK,-12);
       prism(124,130,-19,7,1.8,GUN);prism(129,131,-18,3,1.2,a);
+      if(burst){
+        for(let i=0;i<3;i++)prism(193+i*6,196+i*6,-15,2,8,a);
+        prism(152,188,-15.5,2,5,EDGE);prism(154,185,-16,1,3,BLACK);
+        prism(201,226,-17,4,9,print);
+      }
       prism(230,239,-17,3,9,BLACK);
       for(let i of [-6,6]) {
         prism(231,239,-21,5,3,GUN,i);stud(...project(239,-19,i),2.6,t);
@@ -973,7 +1003,7 @@
       g.scale(scale,scale);g.translate(-left,-top);
       muzzle=null;model(g,type,skin,gloves,ads); previous=key;
     }
-    const light=type==='pistol'||type==='vector'||type==='smg';
+    const light=type==='pistol'||type==='burst'||type==='vector'||type==='smg';
     const heavy=type==='lmg'||type==='sniper'||type==='shotgun';
     const t=elapsed/(light?.34:heavy?.51:.43);
     const rise=1-ease(t*1.38),arc=Math.sin(Math.PI*sat(t));

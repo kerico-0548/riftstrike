@@ -11,6 +11,9 @@
 .special.exclusive{
   --gem:#ff7995;--edge:#ffe28a;--glow:#7d2947;--facet:#361728;--shadow:#190f1e;
 }
+.special.exclusive.polar{
+  --gem:#59fff1;--edge:#dbecff;--glow:#307f8a;--facet:#1c4058;--shadow:#13132c;
+}
 .filter:not([data-cat=all]){
   color:var(--gem);gap:.6em;border-color:var(--glow);
   background:linear-gradient(112deg,var(--facet),var(--shadow));

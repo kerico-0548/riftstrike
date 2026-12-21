@@ -2,7 +2,7 @@
  "name":"TemaRush — 5 на 5",
  "short_name":"TemaRush",
  "id":"./",
- "start_url":"./?v=6",
+ "start_url":"./?v=7",
  "scope":"./",
  "display":"standalone",
  "orientation":"landscape",

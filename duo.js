@@ -11,7 +11,7 @@
    constructor(g,room,notify,drop){
      this.g=g;this.room=room;this.notify=notify;this.drop=drop;this.host=room.host;
      this.seq=0;this.last=0;this.lastSeen=performance.now();this.inputAt=0;this.closed=false;
-     this.events=[];this.waiting=!this.host;this.buyRound=0;this.received=0;this.trail=[];this.seqInput=0;this.ack=0;this.ackTime=0;this.ackSlot=0;this.pendingSlot=null;
+     this.events=[];this.waiting=!this.host;this.buyRound=0;this.received=0;this.trail=[];this.seqInput=0;this.ack=0;this.ackTime=0;this.ackSlot=0;this.pendingSlot=null;this.supplyAck=0;this.pendingSupply=null;this.supplyOK=false;
      this.ping=0;this.frameTime=g.time;this.pendingBuy=null;this.lastFlags=-1;this.errorX=0;this.errorZ=0;
      if(this.host){
         const emit=g.emit;
@@ -38,6 +38,7 @@
           if(this.pendingBuy)this.send(this.pendingBuy);
           else this.send({t:'hello'});
         }
+        if(this.pendingSupply)this.send(this.pendingSupply);
         if(this.host&&t-this.inputAt>450)this.halt();
      },1800);
      if(!this.host)this.send({t:'hello'});
@@ -76,12 +77,15 @@
       if(p.t==='hello'){if(v.shopping)this.push(true);return}
       if(p.r!==g.round)return;
       if(p.t==='buy'&&v.shopping){
-        if(p.primary===null||guns.includes(p.primary)&&Weapons[p.primary].slot==='primary')v.buy(p.primary||'none');
-        if(p.secondary==='pistol'||p.secondary==='heavy')v.buy(p.secondary);
-        for(const k of kinds)if(p.nades?.[k]&&!r.nades[k])v.buyNade(k);
+        if(!v.select(p))v.resetBuy();
         v.commitBuy();this.halt();this.inputAt=0;this.ack=0;this.ackSlot=0;
         if(!g.shopping)this.push(true);
         return;
+      }
+      if(p.t==='supply'&&Number.isSafeInteger(p.id)&&p.id>this.supplyAck){
+        this.supplyAck=p.id;
+        this.supplyOK=!v.shopping&&g.resupply(p,r);
+        this.push(true);return;
       }
       if(v.shopping||g.shopping||g.pauseTime||!r.hp)return;
       if(p.t==='input'){
@@ -113,11 +117,17 @@
      }
      this.send(packet);
    }
+   resupply(order){
+     if(this.host||this.pendingSupply)return;
+     this.pendingSlot=null;
+     this.pendingSupply={t:'supply',r:this.g.round,id:++this.seqInput,...order};
+     this.send(this.pendingSupply);
+   }
    purchase(){
-      const g=this.g,m=g.me;
+      const g=this.g;
       this.waiting=true;this.lastFlags=-1;
       if(!this.host){
-         this.pendingBuy={t:'buy',r:g.round,primary:m.primary,secondary:m.secondary,nades:stock(m.nades)};
+         this.pendingBuy={t:'buy',r:g.round,...g.order()};
          this.send(this.pendingBuy);
       }else if(!g.guestWallet.shopping)this.push(true);
    }
@@ -187,7 +197,10 @@
         this.input(c);this.last=ts;this.lastFlags=flags;this.prevYaw=b.yaw;this.prevPitch=b.pitch;
       }
       const dt=Math.min(.09,Math.max(0,delta));
-      if(g.alive&&!g.ready&&!g.pauseTime&&dt>0)this.predict(c,dt,jump);
+      if(!g.ready&&!g.pauseTime&&dt>0){
+        if(g.alive)this.predict(c,dt,jump);
+        g.grenades?.interpolate?.(dt);
+      }
       g.hit=Math.max(0,g.hit-dt);g.hurt=Math.max(0,g.hurt-dt);
       this.frameTime=Math.min(g.time+.16,this.frameTime+dt);
       const f=1-Math.exp(-dt*(this.room.slow?17:29));
@@ -219,7 +232,7 @@
         return row;
       });
       const bomb=q?[g.ops.target,g.ops.alert,g.ops.began,g.ops.flashUntil,id(q.carrier),id(q.actor),q.site?.id,coord(q.x),coord(q.z),q.planted,coord(q.progress)]:null;
-      const inv={primary:b.primary,secondary:b.secondary,nades:stock(b.nades),ammo:guns.map(k=>b.ammo[k]),cool:Math.ceil(b.cool*100)/100};
+      const inv={primary:b.primary,secondary:b.secondary,kit:!!b.kit,supply:this.supplyAck,ok:this.supplyOK,nades:stock(b.nades),ammo:guns.map(k=>b.ammo[k]),cool:Math.ceil(b.cool*100)/100};
       const rays=g.lines.slice(-14).map(l=>[coord(l.a.x),coord(l.a.y),coord(l.a.z),coord(l.end.x),coord(l.end.y),coord(l.end.z),l.team]);
       const feed=g.feed.slice(0,4).map(f=>[f.name,f.victim,f.head,f.team,f.until]);
       const p={t:'world',seq:++this.seq,ack:this.ack,held:Math.round((g.time-this.ackTime)*1000),slot:this.ackSlot,people,shop,round:g.round,score:g.score,frags:g.frags,remaining:coord(g.remaining),ready:g.ready,
@@ -259,7 +272,8 @@
       });
       const a=p.inv;
       b.primary=a.primary&&Weapons[a.primary]?.slot==='primary'?a.primary:null;
-      b.secondary=a.secondary==='heavy'?'heavy':'pistol';b.nades=stock(a.nades);b.cool=this.pendingSlot?b.cool:clip(a.cool,0,3);
+      b.kit=!!a.kit;
+      b.secondary=Weapons[a.secondary]?.slot==='secondary'?a.secondary:'pistol';b.nades=stock(a.nades);b.cool=this.pendingSlot?b.cool:clip(a.cool,0,3);
       guns.forEach((k,i)=>b.ammo[k]=clip(a.ammo[i],0,Weapons[k].max));
       g.cash=clip(p.cash,0,12000);
       g.feed=p.feed.slice(0,4).map(([name,victim,head,team,until])=>({name:str(name),victim:str(victim),head,team,until}));
@@ -273,8 +287,13 @@
          if(q.carrier)q.carrier.carrying=true;
       }
       if(p.shop){
-        this.buyRound=g.round;g.shopping=true;g.kept={primary:b.primary,secondary:b.secondary,nades:{...b.nades}};
-        g.spent={primary:0,secondary:0};g.lines=[];g.frag=null;
+        this.buyRound=g.round;g.beginBuy();g.lines=[];g.frag=null;
+      }
+      if(this.pendingSupply){
+        if(first||g.pauseTime||!b.hp||g.round!==this.pendingSupply.r)this.pendingSupply=null;
+        else if(a.supply===this.pendingSupply.id){
+          this.pendingSupply=null;this.notify(a.ok?'restocked':'rejected',b);
+        }
       }
       if(first){g.follow=b;this.notify('spawn',b)}
       if(!g.alive&&(!g.view?.hp||g.view===b))g.next();

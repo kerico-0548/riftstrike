@@ -204,10 +204,10 @@
      const endpoint=routes[route(code)][1];
      pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);
      self=b64(new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey)));
-     const token=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('TemaRush/6/'+code)))).slice(0,32);
+     const token=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('TemaRush/7/'+code)))).slice(0,32);
      if(closed)return;
      hello=to=>bus.send(join([0],enc.encode(JSON.stringify({pub:self,to}))));
-     bus=mqtt(endpoint,'temarush6/'+token,host,()=>{
+     bus=mqtt(endpoint,'temarush7/'+token,host,()=>{
        if(closed)return;
        clearTimeout(timer);
        if(host){onReady();return}

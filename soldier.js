@@ -200,7 +200,7 @@
   function rig(t){
     switch(t){
       case 'knife':return 'knife';
-      case 'pistol':case 'heavy':return 'pistol';
+      case 'pistol':case 'heavy':case 'burst':return 'pistol';
       case 'vector':case 'smg':return 'smg';
       case 'scout':case 'sniper':case 'dmr':return 'sniper';
       case 'lmg':case 'shotgun':return 'lmg';

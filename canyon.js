@@ -1,8 +1,10 @@
 // Cañon Radio Observatory. Geometry and collision brushes share coordinates.
 window.buildCanyon = function buildCanyon(geo) {
   const walls = [], spawns = [[], []], pi = Math.PI;
-  const width=70, depth=84, sx=width/44, sz=depth/54;
-  const sites=[{id:'A',x:-22,z:13,r:3.7},{id:'B',x:22,z:15,r:3.7}];
+  // Keep the hangars at their original scale. Extend both staging areas,
+  // with room for a service road to the east and a rock cut to the west.
+  const width=80, depth=112, sx=1.6, sz=1.6;
+  const sites=[{id:'A',x:-23,z:12.5,r:3.55},{id:'B',x:22,z:21.5,r:4.15}];
   const stucco = '#ecd2a2', lime = '#f9e3b9', fired = '#c66943', ochre = '#d99054';
   const ink = '#263743', steel = '#50616a', bronze = '#815444', sand = '#dbb889';
   const blue = '#188587', pale = '#5ab6af', gold = '#ffae27', white = '#fff2d6';
@@ -53,9 +55,10 @@ window.buildCanyon = function buildCanyon(geo) {
     for(let i=0;i<rings.length;i++) {
       const [v,s]=rings[i];
       const loop=rim.map(([u,t],j)=>[x+rx*s*u,y+h*v*heights[j],z+rz*s*t]);
+      if(!i&&near&&y>0)for(let j=1;j<7;j++) q(loop[0],loop[j+1],loop[j],loop[0],'#9c5035',10);
       if(i) for(let j=0;j<8;j++){
         const n=(j+1)%8;
-        q(prev[j],prev[n],loop[n],loop[j],colors[i-1]);
+        q(prev[j],prev[n],loop[n],loop[j],colors[i-1],near?10:0);
       }
       prev=loop;
     }
@@ -139,7 +142,7 @@ window.buildCanyon = function buildCanyon(geo) {
   }
   // The high parts of the arch are above the playable head height.
   function observatory() {
-    const z=13, d=3.8, r=2.45, ledge=2.55, rise=1.48, top=5.1;
+    const z=19.3, d=3.8, r=2.45, ledge=2.55, rise=1.48, top=5.1;
     for(const k of [-1,1]){
       const x=k*4.75;
       solid(x,z,4.6,d,top,stucco);
@@ -201,8 +204,10 @@ window.buildCanyon = function buildCanyon(geo) {
     b(4.29,5.66,z,2.9,.85,1.75,steel,4);
     vent(4.29,5.7,z+.89,2.39);
     antenna(5.58,5.27,z-.99,3.8);
-    wire([5.58,7.1,z-.99],[11.56,6.39,side===1?14.8:13.89],1.28);
-    wire([-6.73,5.85,z+1.34],[-11.12,5.39,15.1],.76);
+    b(12.15,5.53,10.7,.084,1.56,.084,ink);
+    b(-14.99,5.14,23.1,.084,1.22,.084,ink);
+    wire([5.58,7.1,z-.99],[12.15,6.24,10.7],1.28);
+    wire([-6.73,5.85,z+1.34],[-14.99,5.61,23.1],.76);
     for(const x of [3.56,4.09]) b(x,2.98,z+2.01,.062,5.55,.079,steel);
     for(let i=0;i<15;i++) b(3.82,.38+i*.36,z+2.027,.61,.063,.071,gold);
     // Cast the crosspiece onto the sand beyond the opening.
@@ -217,10 +222,10 @@ window.buildCanyon = function buildCanyon(geo) {
     door(x-.64,z+d*.5+.03,2.49,2.76);
     vent(x+w*.29,2.14,z+d*.5+.026,1.28);
     b(x,h*.68,z-d*.5-.028,w-.74,1.28,.12,ink);
-    for(let i=-1;i<=1;i++) b(x+i*(w-.94)/3,h*.68,z-d*.5-.106,(w-1.3)/3,1,.04,'#3a7276');
+    for(let i=-1;i<=1;i++) b(x+i*(w-.94)/3,h*.68,z-d*.5-.106,(w-1.3)/3,1,.04,'#3a7276',6);
     for (const k of [-1,1]) {
       b(x+k*(w*.5+.04),h*.61,z,.11,.93,d*.72,ink);
-      for(let j=-1;j<2;j++) b(x+k*(w*.5+.115),h*.61,z+j*d*.236,.05,.71,d*.213,'#44858a');
+      for(let j=-1;j<2;j++) b(x+k*(w*.5+.115),h*.61,z+j*d*.236,.05,.71,d*.213,'#44858a',6);
       b(x+k*(w*.5+.18),h*.61+.66,z,.46,.13,d*.81,bronze);
       for(const s of [-1,1]){
         const u=x+k*(w*.5+.05),v=z+s*d*.342;
@@ -255,10 +260,10 @@ window.buildCanyon = function buildCanyon(geo) {
     cactus(x+w*.17,h*.98,z+d*.12,1.83,-.44);
     mesa(x-w*.16,h*.96,z-.07,w*.23,d*.22,h*.28,true);
   }
-  // Two service tunnels join the outer loops to the courtyard and hangars.
+  // A single service tunnel joins the western courtyard and the hangars.
   // Only the piers touch the floor, leaving a continuous 3.5 m passage.
   function transitHall() {
-    const z=side===1?14.81:14.12, x=-14.79, signal=side===1?gold:pale;
+    const z=14.81, x=-14.79, signal='#55d8ff';
     const Z=z-3.57, F=z+3.57;
     solid(-16.465,z,1.15,7.14,5.25,fired);
     solid(-12.275,z,2.83,7.14,5.25,fired);
@@ -295,7 +300,7 @@ window.buildCanyon = function buildCanyon(geo) {
       b(x,3.07,t,1.6,.074,.11,'#ccfbff',5);
     }
     for(const n of [Z-.38,F+.38]) flat(x,n,1.53,.145,signal,.01);
-    wire([-11.74,9.08,z+1.21],[-9.45,8.8,27],2.42);
+    wire([-11.74,9.08,z+1.21],[-9.45,8.8,35],2.42);
   }
   // A glazed control room overlooks each end of the central truss.
   function skywalk() {
@@ -324,9 +329,7 @@ window.buildCanyon = function buildCanyon(geo) {
   }
   // Armoured service rover. A solid chassis blocks the same envelope as its
   // collision brush; wheels are lightweight radial faces on either side.
-  function serviceVehicle(){
-    const x=18.94,z=-.19;
-    const shell=side===1?'#d18a3d':'#4c898c';
+  function serviceVehicle(x,z,shell){
     solid(x,z,2.06,3.48,2.16,shell,4);
     b(x,.46,z,2.12,.92,3.55,ink);
     b(x,2.11,z,2.14,.19,3.52,steel);
@@ -389,7 +392,7 @@ window.buildCanyon = function buildCanyon(geo) {
   // The eastern coolant plant has a wide opening from the canyon and a
   // return lane behind the water tower, beneath a striped sun sail.
   function coolantCourt() {
-    const x=18.55,z=8.6;
+    const x=18.55,z=13.6;
     solid(x,z,2.67,3.18,3.01,stucco,1);
     b(x,.49,z,2.73,.79,3.24,blue,2);
     b(x,2.97,z,2.94,.26,3.39,ink,4);
@@ -410,7 +413,7 @@ window.buildCanyon = function buildCanyon(geo) {
     }
     b(x,6.16,z,.1,.61,.1,steel);
     b(x,6.49,z,.13,.14,.13,'#ff6442',5);
-    const sail=(u,v)=>[10.97+6.46*u+.37*v,4.56+.31*v-.58*Math.sin(u*pi)+.14*v*u,12.58-v*(5.83-1.68*u)];
+    const sail=(u,v)=>[10.97+6.46*u+.37*v,4.56+.31*v-.58*Math.sin(u*pi)+.14*v*u,17.58-v*(5.83-1.68*u)];
     const cast=(u,v)=>{
       const [x,y,z]=sail(u,v);
       return [x+.6*y/sx,.013,z+.4*y/sz];
@@ -424,50 +427,137 @@ window.buildCanyon = function buildCanyon(geo) {
       }
       beam(sail(u,1),sail(U,1),.061,ink);
     }
-    beam(sail(0,1),[10.14,4.75,3.51],.077,steel);
-    beam([10.14,4.22,3.51],[10.14,4.75,3.51],.11,steel);
+    beam(sail(0,1),[9.41,4.75,12.1],.077,steel);
+    beam([9.41,4.22,12.1],[9.41,4.75,12.1],.11,steel);
     beam(sail(1,1),[18.34,4.9,z],.081,steel);
-    beam(sail(1,0),[16.39,4.37,12.69],.094,ink);
-    crate(9.6,8,2.41,1.96,2.29,blue);
-    crate(19.72,13.8,1.98,2.1,1.22,'#76b6b5');
+    beam(sail(1,0),[16.39,4.37,17.69],.094,ink);
+    crate(10.3,8.8,2.41,1.96,2.29,blue);
+    crate(19.72,18.8,1.98,2.1,1.22,'#76b6b5');
   }
   function perimeter() {
-    // Hangar at the rear of each spawn.
-    solid(0,27,44,1,4.2,stucco);
-    b(0,4.3,27,44,.27,1.33,bronze);
-    b(0,.35,27,44,.72,1.09,ochre);
-    b(0,2.1,26.39,7.34,4.19,.25,ink);
-    b(0,1.94,26.21,6.83,3.85,.19,blue,2);
-    b(0,3.08,26.09,6.82,.22,.09,gold);
-    b(0,4.23,26.11,8.05,.28,1.07,bronze);
-    for(let i=-2;i<=2;i++) b(i*1.27,4.1,25.79,.52,.11,.22,'#fff2c0',5);
+    // Recessed loading shutters on the two rear walls.
+    const bay=side===1?blue:'#b65533';
+    solid(0,35,50,1,4.2,stucco);
+    b(0,4.3,35,50,.27,1.33,bronze);
+    b(0,.35,35,50,.72,1.09,ochre);
+    b(0,2.1,34.39,7.34,4.19,.25,ink);
+    b(0,1.94,34.21,6.83,3.85,.19,bay,2);
+    b(0,3.08,34.09,6.82,.22,.09,gold);
+    b(0,4.23,34.11,8.05,.28,1.07,bronze);
+    for(let i=-2;i<=2;i++) b(i*1.27,4.1,33.79,.52,.11,.22,'#fff2c0',5);
     for(const k of [-1,1]){
-      b(k*11,2.71,26.435,4.53,1.28,.21,ink);
-      for(let i=-1;i<2;i++) b(k*11+i*1.46,2.71,26.299,1.36,1.03,.095,'#3c7378');
-      for(let j=0;j<3;j++) b(k*(6+j*6.5),2.1,26.48,.57,4.3,.52,fired);
+      b(k*11,2.71,34.435,4.53,1.28,.21,ink);
+      for(let i=-1;i<2;i++) b(k*11+i*1.46,2.71,34.299,1.36,1.03,.095,'#3c7378',6);
+      for(let j=0;j<3;j++) b(k*(6+j*6.5),2.1,34.48,.57,4.3,.52,fired);
     }
-    solid(22,0,1,54,3.02,ochre);
-    b(22,3.04,0,1.26,.19,54,lime);
-    b(22,.36,0,1.12,.73,54,'#b5633b');
-    for(let i=-4;i<=4;i++) b(21.54,1.53,i*6,.46,3.23,.54,bronze);
-    mesa(28,0,-15,6.4,11.3,7.75);
-    mesa(26,0,6,5.1,10,5.21);
-    mesa(29,0,20,7.53,9.54,9.74);
-    mesa(35,0,1,7.8,11.75,22.9);
-    mesa(11,0,35,10.45,8.49,15.77);
-    mesa(-5,0,41,9.44,11.3,8.9);
-    mesa(-23,0,34,11.1,8.08,32);
-    mesa(-11,0,39,7.6,6.1,35.3);
-    mesa(18,0,33,6.5,4.2,31);
-    mesa(29,0,26,6.1,8,25);
-    radioTower(25.5,24,27.75);
-    mesa(23,0,43,5.47,6.77,20.31);
-    for(const z of [-19.2,-4.53,10.2,17.1]) cactus(22.36,2.47,z,1.52+rand()*1.8,z*.26);
-    antenna(-9.45,4.25,27,5);
+    solid(25,0,1,70,3.02,ochre);
+    b(25,3.04,0,1.26,.19,70,lime);
+    b(25,.36,0,1.12,.73,70,'#b5633b');
+    for(let i=-5;i<=5;i++) b(24.54,1.53,i*6,.46,3.23,.54,bronze);
+    const u=side===1?1:.66;
+    mesa(31,0,-15,6.4,11.3,7.75/u);
+    mesa(30,0,6,5.1,10,5.21*u);
+    mesa(32,0,20,7.53,9.54,9.74/u);
+    mesa(36,0,side*3,9,13,22.9*u);
+    mesa(11,0,44,10.45,8.49,15.77/u);
+    mesa(-5,0,49,9.44,11.3,8.9);
+    mesa(-23,0,43,11.1,8.08,32*u);
+    mesa(-11,0,47,7.6,6.1,35.3*u);
+    mesa(18,0,41,6.5,4.2,31*u);
+    mesa(32,0,31,6.1,8,25);
+    radioTower(27.5,side===1?18:-12,25*u);
+    for(const z of [-27,-19.2,-4.53,10.2,17.1,26]) cactus(25.15,2.47,z,1.52+rand()*1.8,z*.26);
+    antenna(-9.45,4.25,35,5);
   }
-  flat(0,0,152,152,sand,0,1);
-  // Main intersection, with the mobile power unit in the centre.
+  // Wayfinding plates on the front and back faces. Lettering is made of
+  // flat strips to keep the smaller mobile meshes and CPU fallback identical.
+  function plate(x,y,z,id,face=1,dir=0){
+    const tint=id==='A'?'#55d8ff':'#ff9b36';
+    const panel=(l,b,r,t,c,d=0)=>{
+      const p=(u,v)=>[x+u*face,y+v,z+face*d];
+      q(p(l,b),p(r,b),p(r,t),p(l,t),c,5);
+    };
+    const stroke=(u,v,U,V,w,col=white)=>{
+      const f=w/Math.hypot((U-u)*sx,V-v),a=(v-V)*f/sx,c=(U-u)*sx*f;
+      const p=(x0,y0,j)=>[x+(x0+j*a)*face,y+y0+j*c,z+.012*face];
+      q(p(u,v,1),p(U,V,1),p(U,V,-1),p(u,v,-1),col,5);
+    };
+    const offset=-dir*.31;
+    panel(-.7,-.81,.7,.81,ink);
+    panel(-.7,-.81,.7,-.68,tint,.006);
+    if(id==='A'){
+      stroke(offset-.31,-.48,offset,.58,.103);
+      stroke(offset+.31,-.48,offset,.58,.103);
+      stroke(offset-.21,-.19,offset+.21,-.19,.078);
+    }else{
+      const path=[[-.24,-.52],[-.24,.54],[.13,.54],[.25,.4],[.25,.16],[.14,.02],[.26,-.1],[.26,-.35],[.14,-.5],[-.24,-.5]];
+      for(let j=1;j<path.length;j++){
+        const [u,v]=path[j-1],[U,V]=path[j];
+        stroke(offset+u,v,offset+U,V,.093);
+        panel(offset+u-.049,v-.076,offset+u+.049,v+.076,white,.014);
+      }
+      stroke(offset-.22,.02,offset+.18,.02,.08);
+    }
+    if(dir){
+      stroke(.09*dir,.03,.53*dir,.03,.095,tint);
+      for(const k of [-1,1])stroke(.32*dir,.03+.34*k,.54*dir,.03,.095,tint);
+    }
+  }
+  // Low concrete barriers hold cargo in the turnouts. The cast lines on the
+  // shoulders are visual cues, while the central mass blocks movement and fire.
+  function barricade(x,z,w,d,h,col){
+    solid(x,z,w,d,h,'#b39a79');
+    b(x,h*.63,z,w+.055,h*.48,d+.055,col,2);
+    b(x,h-.056,z,w+.068,.14,d+.068,'#e3cfad');
+    const horizontal=w>d;
+    for(const sign of [-1,1])for(let i=-2;i<=2;i++){
+      const point=(u,y)=>horizontal?[x+u*w,y,z+sign*(d/2+.033)]:[x+sign*(w/2+.033),y,z+u*d];
+      const v=i*.183;
+      q(point(v-.07,h*.4),point(v,h*.4),point(v+.07,h*.87),point(v,h*.87),white);
+    }
+  }
+  // A stone arch pinches the western flank. The roof only spans the gap
+  // above the jump apex. A sharp turn keeps the far end of the cut hidden.
+  function wash(){
+    outcrop(-22,-7.2,5.02,8.8,7.4);
+    outcrop(-13.34,-5.64,5.4,6.06,6.3);
+    mesa(-17.94,4.38,-6.27,4.67,1.77,2.42,true);
+    mesa(-19.1,3.52,-6.34,1.93,1.48,1.61,true);
+    mesa(-16.21,3.77,-6.34,1.56,1.52,1.43,true);
+    outcrop(-17.06,-15.27,5.62,3.28,4.4);
+    crate(-19.13,-.36,2.63,2.01,2.65,'#bf6943');
+    outcrop(-23.3,2.49,2.43,6.32,3.82);
+    // Sandstone chips, in small clusters near the foot of the channel.
+    for(let i=0;i<58;i++){
+      const x=(i%2?-19.49:-15.95)+.91*(rand()-.5),z=-9.45+rand()*6.2,s=.045+rand()*.16;
+      q([x,.022,z],[x+s,.022,z+.6*s],[x+s*1.6,.022,z],[x+s*.76,.022,z-.92*s],i%3?'#bd9265':'#eec78f',10);
+    }
+  }
+  // Maintenance line above the open eastern access road. The bridge heads
+  // form two offset angles at ground level instead of a second central gate.
+  function pipeline(){
+    solid(15.09,4.83,4.14,2.23,3.32,stucco);
+    b(15.09,2.85,4.83,4.21,.55,2.29,blue,2);
+    b(15.09,.45,4.83,4.23,.82,2.35,bronze,4);
+    vent(14,1.76,3.56,1.3);
+    plate(15.96,1.62,3.62,'B',-1,-1);
+    solid(23.23,4.83,2.56,2.22,3.72,fired);
+    for(let i=0;i<2;i++){
+      const z=4.4+.84*i;
+      b(19.51,3.83,z,8.06,.54,.39,i?pale:'#db6636',9);
+      for(const x of [15.55,16.79,18.95,21.08,22.4,23.33])b(x,3.84,z,.128,.64,.454,steel);
+    }
+    for(const x of [16.4,22.45]){
+      b(x,3.48,4.83,1.55,.31,2.36,ink);
+      b(x,3.35,4.83,1.65,.17,2.41,gold);
+    }
+    for(let i=0;i<3;i++)flat(19.55,3.18+i*.34,3.46,.11,white,.009);
+    flat(19.55,4.85,4.73,2,'#b39e80',.006,9);
+  }
+  flat(0,0,152,152,sand,0,3);
   flat(0,0,11.4,15.6,'#d1ab80',.004,1);
+  flat(13.71,13.43,10.6,8.12,'#b3a68d',.004,1);
+  flat(-14.35,7.86,7.4,6.51,'#c19264',.004,3);
   for(let i=0;i<32;i++){
     const p=(t,r)=>[r*Math.cos(t*pi/16),.009,r*Math.sin(t*pi/16)];
     q(p(i,4.8),p(i+.87,4.8),p(i+.87,5.03),p(i,5.03),white);
@@ -476,51 +566,89 @@ window.buildCanyon = function buildCanyon(geo) {
   b(0,.23,0,6.31,.45,3.24,ink);
   b(0,2.38,0,6.34,.19,3.26,gold);
   b(0,1.25,0,6.41,1.51,2.44,blue,2);
+  // Only the truss, rear hangars and boundary walls share geometry.
   for(side of [1,-1]){
-    const team=side===1?0:1;
-    spawns[team]=[[0,24],[-5,23.5],[5,23.5],[-11,24],[11,24]].map(([x,z])=>({x:x*side*sx,z:z*side*sz}));
     perimeter();
     b(0,1.41,1.597,5.72,1.51,.107,ink);
-    for(let i=-2;i<=2;i++) {
+    for(let i=-2;i<=2;i++){
       b(i*1.11,1.41,1.663,.97,1.34,.063,blue,2);
       b(i*1.11,1.8,1.702,.56,.11,.04,'#8eede9',5);
     }
-    // Split the central lane into high-risk and sheltered routes.
-    observatory();
-    transitHall();
-    serviceVehicle();
-    crate(4.79,4.05,2.07,1.7,1.91,side===1?blue:ochre);
-    lab(13.71,side===1?14.8:13.89,5.8,side===1?4.42:4.57,4.35,stucco);
     lab(8.82,0,3.74,7.54,4.21,ochre);
     skywalk();
-    outcrop(14.86,3.78,4.81,3.55,3.18);
-    outcrop(-19.99,7.51,3.01,4.03,2.6);
-    outcrop(19.45,19.65,4.16,4.57,3.79);
-    crate(-3.51,7.46,2.54,2.14,2.36,ochre);
-    if(side===1){
-      crate(-5.93,18.72,2.65,2.21,2.22,blue);
-      crate(6.39,17.87,3.18,2.91,2.29,ochre);
-      generatorCourt();
-      coolantCourt();
-    }else{
-      crate(-6.48,19.89,2.5,2.21,2.22,blue);
-      crate(7.21,18.43,2.93,2.25,1.18,ochre);
-      crate(11.13,8,2.78,1.96,2.29,blue);
-    }
-    crate(-15.53,22.58,2.41,2.66,1.12,ochre);
-    // Paint on the central approach, kept low for proper occlusion by shadows.
-    for(const k of [-1,1]){
-      flat(k*1.67,15.5,.12,16,white,.009);
-      flat(k*1.85,15.5,.15,16,'#ae774c',.008);
-      for(let i=0;i<8;i++) flat(k*1.37,8.5+i*2,.19,.78,white,.009);
-      for(let j=0;j<2;j++){
-        const z=17.87+j*.84;
-        q([0,.01,z],[k*.82,.01,z+.47],[k*.82,.01,z+.79],[0,.01,z+.32],white);
-      }
-    }
-    for(const k of [-1,1]) for(let i=0;i<4;i++){
-      flat(k*(4.9+i*3.48),21.54,2.35,.078,'#f8db9c',.009);
-    }
   }
+
+  // South: the dish is an early landmark. Approach A through the wash or
+  // follow the long pipe road to B. The centre exits offset behind a rover.
+  side=-1;
+  observatory();
+  lab(-12.4,23.1,6.85,3.88,4.57,stucco);
+  lab(12.15,10.7,5.95,3.1,4.84,stucco);
+  crate(9.54,22.64,1.96,2.87,2.57,'#b76541');
+  crate(-4.77,14.8,2.79,1.92,1.22,'#76aeb1');
+  outcrop(-17.2,15.62,5.47,5.08,4.27);
+  outcrop(20.24,23.78,4.55,5.37,5.88);
+  outcrop(-22.8,26.8,3.53,4.51,3.89);
+  barricade(.42,26.72,5.72,1.28,2.5,ink);
+  plate(2.07,1.39,27.45,'A',1,1);
+  plate(-1.21,1.39,27.45,'B',1,-1);
+  serviceVehicle(-1.59,9.23,'#4e8d90');
+  crate(4.89,6.27,2.78,1.96,2.29,blue);
+  for(const k of [-1,1]){
+    flat(k*1.67,16.3,.12,17.4,white,.009);
+    flat(k*1.85,16.3,.15,17.4,'#ae774c',.008);
+    for(let i=0;i<9;i++) flat(k*1.37,8.35+i*2,.19,.78,white,.009);
+    for(let j=0;j<2;j++){
+      const z=21.93+j*.84;
+      q([0,.01,z],[k*.82,.01,z+.47],[k*.82,.01,z+.79],[0,.01,z+.32],white);
+    }
+    for(let i=0;i<4;i++)flat(k*(4.9+i*3.48),28.54,2.35,.078,'#f8db9c',.009);
+  }
+  side=1;
+  wash();
+  // West: a close-range generator yard with a deep service tunnel, a
+  // generator for hard cover and a narrow back route beside the sandstone.
+  transitHall();
+  generatorCourt();
+  plate(-14.79,4.24,11.015,'A',-1);
+  plate(-14.79,4.24,18.57,'A');
+  outcrop(-20.24,7.68,4.63,4.92,2.65);
+  outcrop(-22.57,16.66,4.13,5.12,4.98);
+  barricade(-7.82,11.41,2.43,5.89,2.47,fired);
+  crate(-9.65,20.87,2.58,2.36,2.34,blue);
+  // East: attack from a wide exposed road, cross behind the pump, or
+  // push the switchbacks via the two old concrete instrument plinths.
+  pipeline();
+  coolantCourt();
+  serviceVehicle(20.79,-3.36,'#db8733');
+  barricade(13.95,-5.37,2.36,5.38,2.57,blue);
+  outcrop(10.73,-14.92,4.44,3.93,3.61);
+  barricade(21.86,-10.51,5.32,1.77,2.31,ink);
+  barricade(5.43,-11.03,1.79,2.93,2.27,blue);
+  lab(7.46,12.37,4.44,5.21,4.34,stucco);
+  lab(13.71,19.8,5.8,4.42,4.35,stucco);
+  plate(13.71,1.65,17.41,'B',-1);
+  plate(15.42,1.32,22.18,'B');
+  outcrop(22.84,22.12,3.62,6.47,3.69);
+  // Defense: dog-leg supply road between a receiver station, the loading
+  // cages and the laboratory. Its two entrances support a covered A-B rotation.
+  crate(4.13,4.95,2.13,1.92,2.47,'#d27638');
+  crate(-2.87,8.92,3.18,2.7,2.45,'#528489');
+  outcrop(.59,17.23,5.75,4.1,3.75);
+  lab(-2.55,25.49,6.15,3.74,5.06,stucco);
+  plate(-4.49,3.63,27.47,'A',1,-1);
+  plate(-.41,3.63,27.47,'B',1,1);
+  crate(5.67,25.86,3.35,2.56,2.79,blue);
+  barricade(16.05,27.46,6.28,1.65,2.36,blue);
+  lab(-16.15,24.35,6.86,4.25,4.18,fired);
+  dish(-16.76,7.94,24.65,3.12,-.72);
+  for(const k of [-1,1]) {
+    flat(k*9.41,30.23,13.2,.085,white);
+    flat(k*9.41,29.88,13.2,.17,ochre);
+  }
+  spawns[0]=[[2.17,31.76],[-6.93,32.31],[8.95,31.57],[-12.42,31.35],[13.62,32.09]]
+    .map(([x,z])=>({x:x*sx,z:z*sz}));
+  spawns[1]=[[-2.93,-31.66],[7.32,-30.99],[-8.23,-30.61],[12.68,-31.63],[-14.09,-32.1]]
+    .map(([x,z])=>({x:x*sx,z:z*sz}));
   return {walls,spawns,sites,width,depth};
 };

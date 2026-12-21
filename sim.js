@@ -15,7 +15,8 @@ const gun=window.Weapons={
  heavy:{name:'H-50',price:500,slot:'secondary',max:7,dmg:56,delay:.35,reload:1.5,spread:.019,kick:.036,headMult:2.2},
  carbine:{name:'CR-5',price:2300,slot:'primary',max:25,dmg:28,delay:.092,reload:1.45,spread:.007,kick:.0075},
  vector:{name:'V-21',price:1900,slot:'primary',max:32,dmg:20,delay:.054,reload:1.52,spread:.023,kick:.006},
- scout:{name:'S-40',price:3900,slot:'primary',max:10,dmg:78,delay:.51,reload:2.12,spread:.004,kick:.038,semi:true,headMult:1.85}
+ scout:{name:'S-40',price:3900,slot:'primary',max:10,dmg:78,delay:.51,reload:2.12,spread:.004,kick:.038,semi:true,headMult:1.85},
+ burst:{name:'P-93',price:600,slot:'secondary',max:18,dmg:24,delay:.39,reload:1.55,spread:.011,kick:.009,semi:true,headMult:1.9}
 };
 // Accuracy uses a sampled aiming error. Even veterans need a clear view first.
 const tactics=[
@@ -101,8 +102,9 @@ window.Match=class Match{
    this.cfg=settings;this.map=map;this.nav=nav(map);this.emit=emit;
    this.tdm=settings.mode===0;this.side=settings.team;this.score=[0,0];this.round=0;this.goal=8;this.frags=[0,0];
    this.nadePrices={frag:300,flash:200,smoke:250};
+   this.gearPrices={light:400,heavy:850,kit:350};
    this.people=[];this.time=0;this.feed=[];this.lines=[];this.hit=0;this.hurt=0;
-   this.finished=false;this.pauseTime=0;this.shopping=false;this.cash=4000;
+   this.finished=false;this.pauseTime=0;this.shopping=false;this.cash=1000;
    this.demolition=settings.mode===2;this.ops=this.demolition?new Demolition(this):null;
    for(let team=0;team<2;team++)for(let i=0;i<5;i++){
      const same=settings.duo?.otherSide===this.side;
@@ -115,11 +117,41 @@ window.Match=class Match{
      if(remote){b.remote=true;b.name=settings.duo.nick;this.remote=b}
    }
    if(this.remote){
-      this.guestWallet=Object.assign(Object.create(Match.prototype),{me:this.remote,cash:4000,side:this.remote.team,cfg:settings,nadePrices:this.nadePrices});
+      this.guestWallet=Object.assign(Object.create(Match.prototype),{me:this.remote,cash:this.cash,side:this.remote.team,cfg:settings,nadePrices:this.nadePrices,gearPrices:this.gearPrices,ops:this.ops});
       this.remoteInput={x:0,z:0};
    }
    if(window.Throwable)this.grenades=new Throwable(this);
    this.start();
+ }
+ beginBuy(){
+   const b=this.me;
+   this.kept={primary:b.primary,secondary:b.secondary,nades:{...b.nades},shield:b.shield,kit:b.kit};
+   this.spent={primary:0,secondary:0,gear:0};
+   this.shopping=true;
+ }
+ resetBuy(){
+   if(!this.shopping)return;
+   for(const k of Object.keys(this.nadePrices))if(this.me.nades[k]&&!this.kept.nades[k])this.buyNade(k);
+   if(this.me.kit&&!this.kept.kit)this.buyGear('kit');
+   if(this.spent.gear)this.buyGear(this.me.shield===50?'heavy':'light');
+   this.buy(this.kept.primary||'none');this.buy(this.kept.secondary);
+ }
+ canGear(k){
+   if(!this.shopping||!Object.hasOwn(this.gearPrices,k))return false;
+   if(k==='kit')return !!this.ops&&this.side===0&&!this.kept.kit&&(this.me.kit||this.cash>=this.gearPrices.kit);
+   return this.kept.shield<(k==='heavy'?50:25)&&this.gearPrices[k]<=this.cash+this.spent.gear;
+ }
+ buyGear(k){
+   if(!this.canGear(k))return false;
+   const b=this.me,price=this.gearPrices[k];
+   if(k==='kit'){this.cash+=b.kit?price:-price;b.kit=!b.kit}
+   else{
+     const undo=this.spent.gear===price;
+     this.cash+=this.spent.gear-(undo?0:price);
+     this.spent.gear=undo?0:price;
+     b.shield=undo?this.kept.shield:k==='heavy'?50:25;
+   }
+   return true;
  }
  // Only current selections may be refunded. Re-selecting a gun carried from
  // the previous round is free, but dropping one does not create credits.
@@ -145,6 +177,52 @@ window.Match=class Match{
     if(!n[kind]&&price>this.cash)return false;
     this.cash+=n[kind]?price:-price;n[kind]=n[kind]?0:1;return true;
  }
+ order(){
+   const b=this.me;
+   return {primary:b.primary,secondary:b.secondary,nades:{...b.nades},gear:this.spent.gear?(b.shield===50?'heavy':'light'):null,kit:!!b.kit,life:b.deaths};
+ }
+ // Replay the choices against the host's prices. Never accept a balance from a peer.
+ select(order){
+   if(!this.shopping)return false;
+   for(const slot of ['primary','secondary']){
+     const key=order[slot];
+     if(key===this.me[slot])continue;
+     if(slot==='primary'&&key===null)this.buy('none');
+     else if(!Object.hasOwn(gun,key)||gun[key].slot!==slot||!this.buy(key))return false;
+   }
+   for(const k of Object.keys(this.nadePrices))if(order.nades?.[k]&&!this.me.nades[k]&&!this.buyNade(k))return false;
+   if(order.gear&&(!['light','heavy'].includes(order.gear)||!this.buyGear(order.gear)))return false;
+   if(order.kit&&!this.me.kit&&!this.buyGear('kit'))return false;
+   return true;
+ }
+ atBase(b=this.me){
+   return !!(this.cfg.shop&&this.tdm&&!this.finished&&!this.pauseTime&&!this.shopping&&b.hp>0&&
+     this.map.spawns[b.team].some(p=>dist(p,b)<=11&&this.nav.trace(p,b)===1));
+ }
+ // Live purchases use an isolated draft. Cancelling, dying or walking out never spends credits.
+ draft(b=this.me){
+   if(!this.atBase(b))return null;
+   const wallet=b.remote?this.guestWallet:this;
+   const copy=Object.assign(Object.create(Match.prototype),{live:true,me:{...b,nades:{...b.nades}},cash:wallet.cash,
+     side:b.team,tdm:true,round:this.round,gearPrices:this.gearPrices,nadePrices:this.nadePrices});
+   copy.beginBuy();return copy;
+ }
+ resupply(order,b=this.me){
+   const d=this.draft(b);
+   if(!d||order.life!==b.deaths||!d.select(order))return false;
+   const wallet=b.remote?this.guestWallet:this;
+   wallet.cash=d.cash;
+   b.nades=d.me.nades;b.shield=d.me.shield;
+   let changed=false;
+   for(const slot of ['primary','secondary'])if(b[slot]!==d.me[slot]){
+     b[slot]=d.me[slot];changed=true;
+     if(b[slot])b.ammo[b[slot]]=gun[b[slot]].max;
+   }
+   if(changed){
+     b.type=b.primary||b.secondary;b.reload=0;b.volley=0;b.cool=max(b.cool,.25);b.ads=0;b.trigger=false;
+   }
+   return true;
+ }
  commitBuy(){
    if(!this.shopping)return false;
    this.shopping=false;
@@ -161,15 +239,14 @@ window.Match=class Match{
    const {slot,team}=b;
    if(b.human){
      const wallet=b.remote?this.guestWallet:this;
-     const keep=this.cfg.shop&&(initial&&b.hp>0||!initial&&!!this.remote);
-     if(!keep)b.nades={frag:0,flash:0,smoke:0};
+     const keep=this.cfg.shop&&(initial?b.hp>0:this.tdm);
+     if(!initial||!keep){b.shield=0;b.kit=false}
+     if(!initial||!keep)b.nades={frag:0,flash:0,smoke:0};
      b.primary=this.cfg.shop?(keep?b.primary:null):(this.cfg.primary||'rifle');
      b.secondary=keep?b.secondary:'pistol';
      if(this.cfg.shop){
        if(!initial)wallet.credit(1900);
-       wallet.kept={primary:b.primary,secondary:b.secondary,nades:{...b.nades}};
-       wallet.spent={primary:0,secondary:0};
-       wallet.shopping=initial||!this.remote;
+       if(initial)wallet.beginBuy();else wallet.shopping=false;
      }
    }
    let pt=this.map.spawns[team][slot];
@@ -184,10 +261,10 @@ window.Match=class Match{
        if(value>best){pt=v;best=value}
      }
    }
-   Object.assign(b,{...pt,y:0,blind:0,vy:0,yaw:team?PI:0,pitch:0,hp:100,shield:b.human?0:12,immune:initial?0:1.25,dead:0,motion:0,
+   Object.assign(b,{...pt,y:0,blind:0,vy:0,yaw:team?PI:0,pitch:0,hp:100,shield:b.human?b.shield||0:12,immune:initial?0:1.25,dead:0,motion:0,
     stride:0,phase:0,flash:0,kick:0,cool:0,reload:0,swing:0,ads:0,trigger:false,seen:-99,heard:-99,ammo:{...fullAmmo},
-    type:b.human?(b.primary||b.secondary):(slot%3===2?'smg':'rifle'),path:[],goal:null,mem:null,think:random()*.12,target:null,
-    burst:0,retreat:0,strafe:random()>.5?1:-1,change:0,stuck:0,stage:0,runTime:0,foot:0,plan:0,evade:0,react:0,carrying:false});
+    type:b.human?(b.primary||b.secondary):(this.round===1&&this.cfg.shop?'pistol':slot%3===2?'smg':'rifle'),path:[],goal:null,mem:null,think:random()*.12,target:null,
+    burst:0,volley:0,retreat:0,strafe:random()>.5?1:-1,change:0,stuck:0,stage:0,runTime:0,foot:0,plan:0,evade:0,react:0,carrying:false});
    b.lane=([0,-20,20,-9,9][slot]+(random()-.5)*5)*(team?-1:1);
    if(b===this.me){this.follow=b;this.speed=1;this.hit=this.hurt=0;this.emit('spawn',b)}
  }
@@ -207,11 +284,11 @@ window.Match=class Match{
  }
  switch(t,b=this.me){
    if(this.shopping||!t||this.ops?.bomb.actor===b||!b.hp||t===b.type||![b.primary,'knife',b.secondary].includes(t))return;
-   b.type=t;b.cool=.2;b.reload=0;b.ads=0;b.kick=0;b.swing=0;b.trigger=false;if(!b.remote)this.emit('switch');
+   b.type=t;b.volley=0;b.cool=.2;b.reload=0;b.ads=0;b.kick=0;b.swing=0;b.trigger=false;if(!b.remote)this.emit('switch');
  }
  reload(b=this.me){
    if(this.shopping||this.ops?.bomb.actor===b||b.hp<=0||b.type==='knife'||b.ammo[b.type]===gun[b.type].max||b.reload>0)return;
-   b.reload=gun[b.type].reload;if(b===this.me)this.emit('reload');
+   b.volley=0;b.reload=gun[b.type].reload;if(b===this.me)this.emit('reload');
  }
  move(b,dx,dz,dt){
    const ax=b.x,az=b.z;
@@ -271,15 +348,15 @@ window.Match=class Match{
    if(!v){
      const sign=b.team?-1:1;
      if(!b.goal||dist(b,b.goal)<1.4||b.stuck>.45||b.runTime>9){
-       const z=[12,-9,-32,0,23,-20][b.stage%6]*sign;
-       const x=b.stage<2?b.lane:(random()-.5)*58;b.stage++;
+       const z=[.16,-.15,-.41,0,.24,-.26][b.stage%6]*this.map.depth*sign;
+       const x=b.stage<2?b.lane:(random()-.5)*(this.map.width-12);b.stage++;
        v=this.nav.near({x,z});b.runTime=0;
      }else v=b.goal;
    }
    b.goal=v;b.path=this.nav.route(b,v);b.plan=this.time+.64+random()*.44;
  }
  bot(b,dt){
-   if(b.blind>.12){b.target=null;b.think=.1;b.motion=0;return}
+   if(b.blind>.12){b.target=null;b.think=.1;b.motion=0;if(this.ops?.bomb.actor===b)this.ops.cancel();return}
    if(b.target&&this.grenades?.blocked(b,b.target))b.target=null;
    const level=this.skill(b),ai=tactics[level];
    b.think-=dt;
@@ -319,7 +396,7 @@ window.Match=class Match{
    this.move(b,dx*dt,dz*dt,dt);
  }
  player(b,dt,c){
-   if(this.ops&&this.ops.player(b,dt,c))return;
+   if(this.ops&&this.ops.player(b,dt,c)){b.volley=0;return}
    const zoom=!!c.ads&&b.type!=='knife'&&!b.reload;
    b.ads+=(Number(zoom)-b.ads)*min(1,dt*15);
    const v=(b.type==='knife'?6.6:b.type==='lmg'?4.36:5.25)*(1-b.ads*.43)*dt/max(1,hypot(c.x,c.z));
@@ -337,16 +414,22 @@ window.Match=class Match{
         b.pitch+=(atan2(1.39-1.56-b.y,dist(b,t))-b.pitch)*dt*5;
       }
    }
+   if(b.volley&&!b.cool&&!b.reload){this.fire(b,null,true);return}
    if(!c.fire)b.trigger=false;
    else if(!b.cool&&!b.reload&&(!gun[b.type].semi||!b.trigger))this.fire(b);
  }
- fire(b,target){
+ fire(b,target,continuation=false){
    if(this.shopping||this.ops?.bomb.actor===b||this.pauseTime||this.finished||!b.hp)return;
    const type=b.type,w=gun[type],blade=type==='knife';
+   if(target&&(b.blind>.12||this.grenades?.blocked(b,target)))return;
    if(!b.ammo[type]){this.reload(b);return}
    if(!blade)b.ammo[type]--;
    b.trigger=true;
    b.flash=blade?0:.065;b.kick=1;b.cool=w.delay;b.immune=0;if(blade)b.swing=.38;
+   if(type==='burst'){
+     b.volley=continuation?max(0,b.volley-1):min(2,b.ammo[type]);
+     if(b.volley)b.cool=.073;
+   }
    this.emit('shot',b);
    this.ops?.noise(b,blade?3:18);
    for(const t of this.people)if(t.team!==b.team&&t.hp>0&&!t.human&&!t.target&&dist(t,b)<(blade?3:20)){
@@ -411,9 +494,8 @@ window.Match=class Match{
  }
  damage(v,b,amount,head,weapon=b.type){
    if(!v.hp)return;
-   // A single hit cannot eliminate a fresh bot. Shotgun pellets are grouped
-   // per target before this point and grenades use this same damage path.
-   if(!v.human&&v.hp===100)amount=min(95,amount);
+   // A full-health bot can survive one bullet, but not a close frag blast.
+   if(!v.human&&v.hp===100&&weapon!=='frag')amount=min(95,amount);
    const absorbed=min(v.shield,amount);v.shield-=absorbed;v.hp=max(0,v.hp-amount+absorbed);
    if(v.remote){this.netEvent?.('hurt',aim(v,b))}
    else if(v===this.me){this.hurt=.38;this.from=aim(v,b);this.emit('hurt')}
@@ -421,7 +503,7 @@ window.Match=class Match{
    if(b.remote){this.netEvent?.('hit',amount,head)}
    else if(b===this.me){this.hit=.17;this.number=amount;this.crit=head;this.emit('hit')}
    if(v.hp>0)return;
-   this.ops?.died(v);
+   this.ops?.died(v);v.kit=false;v.volley=0;
    v.deaths++;v.dead=4.5;b.kills++;if(head)b.headshots++;
    b.shield=min(50,b.shield+25);
    if(b.human)(b.remote?this.guestWallet:this).credit(weapon==='knife'?800:400);

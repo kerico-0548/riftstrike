@@ -5,6 +5,40 @@ let detail=1,slowFor=0,net=null,oldConfig=null;
 const hud=$('hud'),world=$('world'),canvas=hud.getContext('2d'),K=new Set();
 let move=null,joy=null,locked=false,x0=0,y0=0,firePad=null,touch=false,loading=false;
 const c={x:0,z:0,ads:false,fire:false,jump:false,touch:false,use:false};
+let liveShop=null;
+const refill=$('resupply');
+function dismissShop(){
+ if(!liveShop)return;
+ liveShop=null;closePanel();stopMove();
+}
+function purchaseEffect(){
+ Armory.equip?.();loadout();hudMode();Sfx.play('buy');
+}
+function supplyScreen(){
+ if(liveShop||!game||paused||!$('shade').hidden||net?.waiting||net?.pendingSupply)return;
+ const draft=game.draft();if(!draft)return;
+ liveShop=draft;stopMove();release();
+ if(net&&!net.host)net.input(c);
+ openBuy(draft,()=>{
+   if(liveShop!==draft)return;
+   liveShop=null;stopMove();
+   const order=draft.order();
+   if(net&&!net.host)net.resupply(order);
+   else if(game.resupply(order))purchaseEffect();
+   else notice('Закупка отменена. Вернись на базу.');
+   request();
+ },()=>{dismissShop();request()});
+}
+function supplyHUD(g){
+ const can=g.atBase();
+ if(liveShop&&(!can||liveShop.me.deaths!==g.me.deaths||liveShop.round!==g.round))dismissShop();
+ refill.hidden=!can||!!liveShop||!!net?.pendingSupply;
+ if(!refill.hidden){
+   const label=(touch?'':'B · ')+'Закупка · '+fmt(g.cash);
+   if(refill.lastChild.textContent!==label)refill.lastChild.textContent=label;
+ }
+}
+refill.onclick=supplyScreen;
 let actionFinger=null,actionLabel='';
 const objectiveButton=$('use'),passButton=$('pass');
 function clearAction(){
@@ -21,10 +55,10 @@ function objectiveControls(){
    if(passButton.textContent!==value)passButton.textContent=value;
  }
  if(!show){if(actionFinger!==null)clearAction();return}
- const value=type+touch;
+ const value=type+touch+!!g.me.kit;
  if(value!==actionLabel){
    const verb=type==='plant'?'Установить':'Обезвредить';
-   objectiveButton.querySelector('span').innerHTML=verb+'<small>Удерживай'+(touch?'':' E')+' · '+(type==='plant'?3:5)+' с</small>';
+   objectiveButton.querySelector('span').innerHTML=verb+'<small>Удерживай'+(touch?'':' E')+' · '+(type==='plant'||g.me.kit?3:5)+' с</small>';
    actionLabel=value;
  }
  objectiveButton.style.setProperty('--pct',q.progress*100+'%');
@@ -117,14 +151,17 @@ function release(){
  if(document.pointerLockElement)document.exitPointerLock?.();locked=false;
 }
 function request(){
- if(game?.shopping||touch||!$('aimArea').requestPointerLock||!game?.alive||paused||game.finished||document.pointerLockElement)return;
+ if(liveShop||game?.shopping||touch||!$('aimArea').requestPointerLock||!game?.alive||paused||game.finished||document.pointerLockElement)return;
  try{$('aimArea').requestPointerLock()?.catch(()=>{})}catch{}
 }
 document.addEventListener('pointerlockchange',()=>{
  const had=locked;locked=!!document.pointerLockElement;
- if(had&&!locked&&!game?.shopping&&game?.alive&&!game.finished&&!paused)pause();
+ if(had&&!locked&&!liveShop&&!game?.shopping&&game?.alive&&!game.finished&&!paused)pause();
 });
 function event(kind,b){
+ if(kind==='restocked'){purchaseEffect();return}
+ if(kind==='rejected'){notice('Закупка отменена. Проверь баланс и вернись на базу.');return}
+ if(liveShop&&['death','round','finish','spawn','start'].includes(kind))dismissShop();
  if(kind!=='shot'&&kind!=='step')Radio.event(kind,game);
  if(kind==='shot'||kind==='step'){
    const v=game.view,dx=b.x-v.x,dz=b.z-v.z,d=Math.hypot(dx,dz),pan=(dx*Math.cos(v.yaw)+dz*Math.sin(v.yaw))/(d||1);
@@ -174,6 +211,7 @@ function startGame(room=null){
 }
 $('play').onclick=()=>startGame();
 function buyScreen(){
+ dismissShop();refill.hidden=true;
  stopMove();release();Radio.phase('buy');
  if(net?.host)net.push(true);
  UtilityHUD.clear();
@@ -184,6 +222,7 @@ function buyScreen(){
  },exit);
 }
 function exit(){
+ dismissShop();refill.hidden=true;
  net?.close();net=null;
  if(oldConfig){Object.assign(data,oldConfig);oldConfig=null;save()}
  $('netWait').hidden=true;UtilityHUD.clear();
@@ -197,16 +236,17 @@ function board(){
 }
 function finish(){
  const g=game;stopMove();release();
- const bonus=(g.result>0?500:200)+g.me.kills*65+g.me.headshots*25;
+ const bonus=((g.result>0?500:200)+g.me.kills*65+g.me.headshots*25)*(g.result>0?3:1);
  data.stats[0]++;if(g.result===1)data.stats[1]++;
  data.stats[2]+=g.me.kills;data.stats[3]+=g.me.deaths;data.coins+=bonus;save();
  const available=window.Goals?.update()||0;
  Sfx.play(g.result>0?'win':'loss');
  modal((g.result===1?'Победа':g.result===-1?'Поражение':'Ничья')+' · '+g.score[g.side]+' : '+g.score[1-g.side],
- board()+`<div id="reward">${g.reason?g.reason+' · ':''}+ ${fmt(bonus)} ${coin} · Хедшоты — ${g.me.headshots}${available?' · Награды в «Целях» ('+available+')':''}</div><div class="row"><button id="leave" class="ghost">В лобби</button><button id="again" class="primary">Ещё матч</button></div>`,true,false);
+ board()+`<div id="reward">${g.result>0?'Победа ×3 · ':''}${g.reason?g.reason+' · ':''}+ ${fmt(bonus)} ${coin} · Хедшоты — ${g.me.headshots}${available?' · Награды в «Целях» ('+available+')':''}</div><div class="row"><button id="leave" class="ghost">В лобби</button><button id="again" class="primary">Ещё матч</button></div>`,true,false);
  $('leave').onclick=exit;$('again').onclick=()=>startGame();if(net)$('again').hidden=true;
 }
 function pause(){
+ dismissShop();
  if(!game||game.finished||game.shopping)return;
  if(net){
     if(!$('shade').hidden||net.waiting&&document.hidden)return;
@@ -287,6 +327,11 @@ $('reload').onpointerdown=reloadWeapon;$('jump').onpointerdown=()=>c.jump=true;
 window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  const k=e.code;
+ if(liveShop){
+    if(k==='Escape'||k==='KeyB'){dismissShop();request()}
+    else if(k==='Enter'&&document.activeElement?.tagName!=='BUTTON')$('deploy')?.click();
+    return;
+ }
  if(game?.shopping){
     if(k==='Escape'){if($('stayBuy'))$('stayBuy').click();else $('backToLobby')?.click()}
     else if(k==='Enter'&&$('deploy')&&document.activeElement?.tagName!=='BUTTON')$('deploy').click();
@@ -300,6 +345,7 @@ window.addEventListener('keydown',e=>{
  }
  if(!game||paused||game.finished)return;
  if(net&&!$('shade').hidden)return;
+ if(k==='KeyB'){supplyScreen();return}
  K.add(k);
  if(k==='KeyR')reloadWeapon();
  if(k==='KeyZ')toss('frag');
@@ -318,9 +364,9 @@ function loop(ts){
  const g=game;
  let delta=Math.min(.16,Math.max(0,(ts-stamp)*.001));stamp=ts;
  // Reduce the world resolution on a sustained slowdown. HUD and aim stay sharp.
- if(delta>0&&delta<.159&&(data.quality<2||net)){
+ if(delta>0&&!document.hidden&&(data.quality<2||net)){
     slowFor=delta>.039?slowFor+1:Math.max(0,slowFor-2);
-    if(slowFor>(net?12:19)&&detail>.68){detail*=.81;slowFor=0;resize()}
+    if(slowFor>(net?12:17)&&detail>.68){detail*=.81;slowFor=0;resize()}
  }
  if(joy===null){c.z=Number(K.has('KeyW'))-Number(K.has('KeyS'));c.x=Number(K.has('KeyD'))-Number(K.has('KeyA'))}
  c.use=K.has('KeyE')||actionFinger!==null;
@@ -341,7 +387,8 @@ function loop(ts){
    const v=g.view;
    cam={x:v.x,y:1.56+v.y+v.motion*Math.sin(v.phase*2)*.018,z:v.z,yaw:v.yaw,pitch:v.pitch+v.kick*.007,
         fov:1.16-v.ads*(v.type==='sniper'?.78:v.type==='scout'?.64:v.type==='dmr'?.54:.34)};
-   level.render(cam,g.people.filter(b=>b!==v&&b.hp>0),g.ops?.ground||null);
+   supplyHUD(g);
+   level.render(cam,g.people.filter(b=>b!==v&&b.hp>0&&!g.grenades.blocked(v,b)),g.ops?.ground||null);
    objectiveControls();UtilityHUD.refresh(g,touch);
    drawHud(g,v,innerWidth,innerHeight);
    if(g.shopping){buyScreen();return}
@@ -432,6 +479,7 @@ function drawHud(g,v,w,h){
  }
  const panel='#08111dd1',ops=g.ops,q=ops?.bomb;
  for(const l of g.lines){
+   if(g.grenades.blocked(v,l.a)||g.grenades.blocked(v,l.end))continue;
    const b=project(l.end.x,l.end.y,l.end.z),p=project(l.a.x,l.a.y,l.a.z);
    if(!b)continue;
    if(p&&!l.local)line(p[0],p[1],b[0],b[1],1.2,'#ffd56cad');
@@ -543,6 +591,10 @@ function drawHud(g,v,w,h){
    const bottom=h-Math.max(.045*h,u*1.2),left=.04*w,right=.96*w;
    rect(left-u*.6,bottom-u*1.35,u*8.15,2.43*u,panel);
    text('+',left+u*.5,bottom,1.65*u,hues[m.team]);text(Math.ceil(m.hp),left+1.4*u,bottom,1.48*u,'white','left');
+   if(m.kit){
+     rect(left-u*.6,bottom-u*3.1,u*8.15,1.52*u,'#071e28e6');
+     text('НАБОР  ·  3 с',left,bottom-u*2.32,Math.max(10,u*.87),'#92ebd6','left');
+   }
    text('◆ '+m.shield,left+4.8*u,bottom,u,'#72ddff','left');
    rect(left-u*.6,bottom+1.05*u,u*8.15*m.hp/100,3,m.hp<=30?'#ff6530':hues[m.team]);
    rect(right-u*9.15,bottom-u*1.35,u*9.15,2.43*u,panel);

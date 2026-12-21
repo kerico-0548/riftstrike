@@ -1,9 +1,10 @@
 // Pripyat boulevard. Static geometry is generated once per match.
 window.buildChernobyl = function buildChernobyl(geo) {
-  const width=70, depth=84, walls=[], sites=[{id:'A',x:-22,z:14,r:3.85},{id:'B',x:22,z:16,r:3.85}];
-  const spawns=[1,-1].map(s=>[0,-8,8,-17,17].map(x=>({x:x*s,z:s*38})));
-  const ink='#192936',iron='#394956',stone='#b1ab98',white='#fff1d2',sun='#ffb51c',
-    asphalt='#737267',shade='#4a4b46',glass='#495e6d',green='#136b54',brick='#8d6654';
+  const width=80,depth=116,walls=[],sites=[{id:'A',x:-22,z:13,r:4.15},{id:'B',x:24,z:23,r:3.75}];
+  const spawns=[[[0,53],[-8,51],[9,53],[-16,50],[18,51]],
+                [[0,-53],[9,-52],[-9,-53],[16,-51],[-17,-50]]].map(team=>team.map(([x,z])=>({x,z})));
+  const ink='#192936',iron='#394956',stone='#b1ab98',white='#fff1d2',
+    asphalt='#737267',shade='#4a4b46',glass='#495e6d',brick='#8d6654';
   const q=(...args)=>geo.quad(...args);
   const b=(x,y,z,w,h,d,c,t=0)=>geo.box(x,y,z,w,h,d,c,0,0,0,t);
   const flat=(x,z,w,d,c,y=.008,t=0)=>q([x-w/2,y,z-d/2],[x-w/2,y,z+d/2],[x+w/2,y,z+d/2],[x+w/2,y,z-d/2],c,t);
@@ -59,6 +60,7 @@ window.buildChernobyl = function buildChernobyl(geo) {
       const a=i*2.39, r=i?h*.20*rnd():0, X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
       const Y=y+h*(1-r/h*1.6-.11*rnd()),R=h*(.107+.083*rnd()),c=['#877938','#9a893e','#747b33','#8d8739','#667137','#576237'][i%6];
       if(i===2||i===5)beam([x,y+.32*h,z],[X,Y,Z],.035*h,'#544c3a');
+      if(i&&r>h*.1)q([x,y+.51*h,z],[x+.045*h,y+.52*h,z],[X+.028*h,Y,Z],[X,Y,Z],'#5b472d',9);
       const p=j=>[X+R*Math.cos(j*tau/5+a),Y,Z+R*Math.sin(j*tau/5+a)];
       for(let j=0;j<5;j++)q([X,Y+R*1.4,Z],p(j+1),[X,Y-R*1.5,Z],p(j),c,10);
     }
@@ -90,22 +92,23 @@ window.buildChernobyl = function buildChernobyl(geo) {
           if(balcony)f.panel(u,y,step*.96,2.89,accent,.024,8);
           f.panel(u,y,a+.1,1.79,dark,.04);
           f.panel(u,y,a,1.62,[glass,'#34414a','#435059','#28353d','#2d383d'][Math.floor(rnd()*5)],.054,6);
-          f.panel(u+.17*a,y,.061,1.67,iron,.063);
+          if(!far)f.panel(u+.17*a,y,.061,1.67,iron,.063);
           f.panel(u,y+.39,a,.069,iron,.072);
           if(far)continue;
           if(balcony){
             f.part(u,y-1.11,step-.12,.19,.86,stone,.38,1);
             f.part(u,y-.69,step-.16,.72,.084,accent,.8,2);
             f.part(u,y-.24,step-.1,.067,.1,dark,.8,9);
-          }else if(!factory){
+          }else if(!factory&&l<2){
             f.part(u,y-.9,a+.25,.091,.22,iron,.09,9);
             f.panel(u-.41*a,y-1.05,.082,.32,'#696756',.04);
           }
         }
       }
       if(name&&i===dir) {
-        f.part(0,3.16,L+.06,.84,.33,accent,.12,9);
-        label(f,name,0,3.16,.54,white,.31)
+        const u=name==='АПТЕКА'?2.31:0;
+        f.part(u,3.16,L+.06-u*2,.84,.33,accent,.12,9);
+        label(f,name,u,3.16,.54,white,.31);
       }
     }
   }
@@ -117,6 +120,13 @@ window.buildChernobyl = function buildChernobyl(geo) {
       f.panel(0,y,w-.36,.4,dark,.03,9);
       for(let k=-w/2+.24;k<w/2-.71;k+=.64)q(f.p(k,y-.2,.052),f.p(k+.32,y-.2,.052),f.p(k+.58,y+.2,.052),f.p(k+.26,y+.2,.052),warm,9);
     }
+  }
+  function guide(f,y,u,s,id,v) {
+    const c=id==='A'?'#4ed3ff':'#ffa249';
+    f.panel(u,y,1.66,.84,ink,v);
+    label(f,id,u-.3*s,y,.61,c,v+.02);
+    const p=(a,r)=>f.p(u+a*s,y+r,v+.02);
+    for(const k of signs)q(p(.1,.26*k),p(.36,.26*k),p(.68,0),p(.42,0),c,5);
   }
   function shed(x,z,w,d,c,booth=false) {
     const h=booth?3.38:2.9;
@@ -130,6 +140,7 @@ window.buildChernobyl = function buildChernobyl(geo) {
         for(let j=-1;j<2;j++)f.panel(j*(w-.92)/3,1.81,(w-.92)/3-.08,1.08,glass,.05,6);
         f.panel(0,2.94,w,.63,teal,.036,9);
         label(f,'КАССА',0,2.94,.39);
+        if(w>=8&&z>30&&i===0)for(const s of signs)guide(f,2.92,3.12*s,s,s<0?'A':'B',.053);
       }else{
         warning(f,0,1.66,.82);
         for(const s of signs)f.part(s*(w*.5-.19),1.46,.11,2.91,.094,iron,.06,9);
@@ -192,9 +203,50 @@ window.buildChernobyl = function buildChernobyl(geo) {
       for(let j=0;j<N;j++)q(p(j,i-1),p(j,i),p(j+1,i),p(j+1,i-1),rows[i][2]||stone,1);
     }
   }
-  wheel(0,-49.6);
-  for(const [x,z] of [[4,62],[27,75]])tower(x,z,[[0,15],[6,13],[15,9.21],[24,7.83],[31,8.35],[34,8.88,rust],[34.6,8.88]],24);
-  for(const [x,z] of [[14,-49],[18,44]]){
+  // Three non-parallel paths: residential courtyards, the bus station and
+  // a service route under the district heating main. No shared mirror seam.
+  function planter(x,z,w,d,h) {
+    solid(x,z,w,d,.79,stone,1);
+    flat(x,z,w-.25,d-.25,'#4e4b33',.797,10);
+    garden(x,z,.79,h);
+    for(const i of [1,3]){
+      const f=facade(x,z,w,d,i);
+      f.panel(0,.63,d,.09,iron,.02,9);
+    }
+  }
+  function siteSign(x,z,w,d,i,id,u=0){
+    const c=id==='A'?'#4ed3ff':'#ffa249',f=facade(x,z,w,d,i);
+    f.panel(u,2.52,3.8,4,ink,.19,9);
+    f.panel(u,4.45,3.8,.14,c,.2,5);
+    label(f,id,u,2.47,2.73,c,.21);
+  }
+  function pipe(x1,x2,y,z,r,c){
+    const p=(j,x)=>[x,y+Math.sin(j*tau/10)*r,z+Math.cos(j*tau/10)*r];
+    for(let j=0;j<10;j++)q(p(j,x1),p(j,x2),p(j+1,x2),p(j+1,x1),c,9);
+  }
+  function pipeway(x1,x2,z,y){
+    for(const s of signs){
+      pipe(x1,x2,y,z+s*.48,.37,s>0?rust:teal);
+      for(let x=x1+1.3;x<x2;x+=3.1)pipe(x,x+.14,y,z+s*.48,.431,'#b3a995');
+    }
+    for(const x of [x1+.5,(x1+x2)/2,x2-.5]){
+      b(x,y-.49,z,.24,.25,2.14,iron,9);
+      b(x,y-.86,z,.25,.58,.21,iron,9);
+    }
+    b((x1+x2)*.5,y-1.21,z,x2-x1,.27,.54,dark,9);
+  }
+  function exchanger(x,z){
+    // Solid square plinth below the insulated vessel matches the collision footprint.
+    solid(x,z,3.8,3.8,4.9);
+    b(x,1.31,z,3.8,2.62,3.8,teal,2);
+    b(x,2.61,z,3.93,.16,3.93,iron,9);
+    tower(x,z,[[2.68,1.74],[3.14,1.74,stone],[3.39,1.74,rust],[4.63,1.74,stone],[4.91,1.13,iron],[5.01,.01,iron]],12);
+    for(const i of [0,2])warning(facade(x,z,3.8,3.8,i),0,1.43,1.02);
+  }
+  // Opposite skyline silhouettes make it possible to orient without the radar.
+  wheel(-2,-66);
+  for(const [x,z] of [[3,77],[29,93]])tower(x,z,[[0,15],[6,13],[15,9.21],[24,7.83],[31,8.35],[34,8.88,rust],[34.6,8.88]],24);
+  for(const [x,z] of [[17,-68],[20,65]]){
     tower(x,z,Array.from({length:10},(_,i)=>[i*4.9,1.79-i*.076,i%2?stone:rust]),10);
     for(const s of signs)for(const k of signs)b(x+2.35*s,21.8,z+2.35*k,.23,43.6,.23,iron,9);
     for(let j=0;j<7;j++){
@@ -203,53 +255,29 @@ window.buildChernobyl = function buildChernobyl(geo) {
     }
   }
   flat(0,0,180,180,'#807f6c',0,1);
-  flat(0,0,14.4,84,asphalt,.003,3);
-  flat(0,0,70,10,asphalt,.004,3);
+  flat(0,0,14.4,116,asphalt,.003,3);
+  flat(-22,-7.5,9.5,89,'#706e62',.004,3);
+  flat(24,-7,9.2,90,'#686860',.004,3);
+  flat(-19,1,42,10,asphalt,.005,3);
+  flat(21,-30,37,8,asphalt,.005,3);
+  flat(-17,28,44,9,asphalt,.005,3);
+  flat(18,38,44,9,'#757468',.005,3);
+  flat(-22,12,16,16,'#a5a18e',.007,1);
+  flat(24,22,17,20,'#8e928a',.007,3);
   for(const s of signs) {
-    flat(0,s*34,70,10,asphalt,.005,3);
-    flat(s*22,0,9.6,69,'#706e62',.006,3);
-    flat(s*7.27,0,.19,57,'#ede1be',.012);
-    for(let j=-10;j<11;j++)flat(s*.159,j*3.86,.13,2.38,warm,.011);
-    for(const z of [6.9,27.7])for(let j=-6;j<=6;j++)flat(j*.97,s*z,.53,1.87,'#ddd5bd',.012);
+    flat(0,s*51,80,10,asphalt,.006,3);
+    flat(s*7.27,0,.19,88,'#ede1be',.012);
+    for(let j=-14;j<=14;j++)flat(s*.159,j*3.86,.13,2.38,warm,.011);
+    solid(0,s*58.5,80,1,2.35,'#b7b4a9',1);
+    solid(s*40.5,0,1,118,2.35,'#b7b4a9',1);
+    b(0,2.35,s*58.5,80,.16,1.13,iron);
+    b(s*40.5,2.35,0,1.13,.16,118,iron);
+    block(-49,s*23,12,22,5,false,1,'',true);
+    block(-26,s*67,20,11,6,false,s>0?2:0,'',true);
+    block(53,s*22,16,29,2,true,3,'',true);
+    for(let j=0;j<6;j++)garden(s*(6+j*5.1),61*(j%2?1:-1),0,7+rnd()*6);
     for(const t of signs){
-      for(let j=0;j<8;j++)flat(s*22,t*(j*3.6+6.6),.14,1.85,'#d7cdb1',.013);
-    }
-    solid(0,s*42.5,70,1,2.35,'#b7b4a9',1);
-    solid(s*35.5,0,1,86,2.35,'#b7b4a9',1);
-    b(0,2.35,s*42.5,70,.16,1.13,iron);
-    b(s*35.5,2.35,0,1.13,.16,86,iron);
-    block(-12.55,s*19.56,9.3,14,4,false,s>0?0:2,s>0?'АПТЕКА':'КАФЕ');
-    block(12.55,s*19.56,9.3,14,2,true,s>0?0:2,'');
-    block(-12.64,s*5.6,8.34,6.57,3,false,s>0?0:2,'');
-    block(12.64,s*5.6,8.34,6.57,1,true,s>0?0:2,'');
-    block(-43,s*14,12,22,6,false,1,'',true);
-    block(-24,s*50,20,11,7,false,s>0?2:0,'',true);
-    block(45,s*18,16,29,3,true,3,'',true);
-    block(30.2,s*15.25,6.47,11.3,s===1?2:3,true,3,'');
-    block(-30.2,s*14.37,6.7,10.6,2,false,1,'');
-    bus(s*3.05,s*17.82,s>0?'#d9b359':'#557987');
-    barricade(s*2.7,s*26.76,5.2);
-    barricade(-s*3.46,s*8.46,4.35);
-    shed(10.73,s*29.84,5.2,3.09,s>0?teal:rust);
-    shed(-10.48,s*29.77,4.34,3.12,s>0?rust:teal);
-    shed(29.4,s*27,6.7,4.4,teal);
-    shed(-29.4,s*26,6.4,4.24,rust);
-    shed(s*21.48,-s*.38,4.2,3.7,teal,true);
-    shed(-s*21.5,s*7.8,5.13,2.7,rust);
-    barricade(s*22.2,s*22.94,5.23,1.61);
-    barricade(-s*22.24,s*23.37,3.54,1.15);
-    barricade(s*28.43,s*4.1,4.56,1.41);
-    shed(-s*28.79,s*3.63,4.7,3.04,iron);
-    for(const t of signs){
-      for(const [x,z] of [[30.41,33.78],[32.7,7.34],[18.89,34.41]]) {
-        solid(x*t,s*z,2.31,2.2,.73,stone,1);flat(x*t,s*z,2.16,2.05,'#4e4b33',.74);garden(x*t,s*z,.7,5.22+rnd()*3);
-      }
-    }
-    solid(-5.4*s,29.3*s,2.5,3.65,.76,stone,1);
-    flat(-5.4*s,29.3*s,2.26,3.42,moss,.77);
-    garden(-5.4*s,29.3*s,.76,6.15);
-    for(const t of signs){
-      const x=7.6*s,y=6.9,z=27*t;
+      const x=7.6*s,y=6.9,z=29*t;
       b(x,y/2,z,.17,y,.17,iron,9);
       beam([x,y-.5,z],[x-s*2,y,z],.086,iron);
       b(x-s*2,y,z,.73,.19,.59,dark,9);
@@ -257,26 +285,103 @@ window.buildChernobyl = function buildChernobyl(geo) {
       beam([x,y,z],[x,y-.62,z*.53],.037,dark);
       beam([x,y-.62,z*.53],[x,y,0],.037,dark);
     }
-    for(let j=0;j<6;j++)garden(s*(6+j*5.1),44*(j%2?1:-1),0,7+rnd()*6);
   }
+  for(const z of [-44,-25,7.8,30])for(let j=-6;j<=6;j++)flat(j*.97,z,.53,1.87,'#ddd5bd',.012);
+  for(let j=0;j<14;j++){
+    flat(-22,-45+j*3.3,.14,1.85,'#d7cdb1',.013);
+    flat(24,-44+j*3.7,.14,1.85,'#e1ba54',.013);
+  }
+
+  // Park gate. Attackers can cut towards the cafe, hide behind the bus,
+  // or follow the loading road to the right of the machine hall.
   for(const s of signs){
-    solid(6.84*s,-32.8,.7,1.2,5.63,stone,1);
-    b(6.84*s,1.24,-32.8,.81,2.48,1.24,'#ae4327',8);
+    solid(6.84*s,-42.35,.7,1.2,4.36,stone,1);
+    b(6.84*s,1.24,-42.35,.81,2.48,1.24,'#ae4327',8);
   }
-  b(0,6.13,-32.8,14.6,1.77,.67,stone,1);
+  b(0,4.88,-42.35,14.6,1.45,.67,stone,1);
   for(const i of [0,2]){
-    const f=facade(0,-32.8,14.6,.67,i);
-    label(f,'ПРИПЯТЬ',0,6.13,1.38,'#9b412a');for(const s of signs)warning(f,s*5.94,6.13,1.18);
+    const f=facade(0,-42.35,14.6,.67,i);
+    label(f,'ПРИПЯТЬ',0,4.88,1.22,'#9b412a');
+    for(const s of signs){
+      warning(f,s*6.53,4.88,1.04);
+      guide(f,4.88,s*4.97,s,(s<0)===(i===0)?'A':'B',.07);
+    }
   }
-  shed(0,.66,9.12,3.28,'#8e958d',true);
-  for(const {x,id} of sites){
-    const c=id==='A'?'#4ed3ff':'#ffa249';
-    const s=Math.sign(x),f=facade(30.2*s,s===1?15.25:14.37,s===1?6.47:6.7,11,s===1?3:1);
-    f.panel(0,2.44,4.04,4.08,ink,.19,9);
-    label(f,id,0,2.43,2.94,c,.21);
+  block(-13.8,-39.4,10,7,2,false,2,'КАФЕ');
+  block(15.8,-35.2,12.9,16,2,true,2,'');
+  bus(2.85,-34,'#557987');
+  barricade(-3.1,-27.5,5.7,1.19);
+  planter(-5.4,-36,2.5,3.6,6.37);
+  // A low connecting gallery crossing the boulevard. It clears jumping players.
+  block(-12.3,-16.8,9.4,15,3,false,2,'');
+  block(12.85,-13.6,13.7,15.8,2,true,2,'');
+  b(0,6.45,-16.4,16,2.9,2.8,'#979c96',1);
+  b(0,7.95,-16.4,16,.22,3.12,iron,9);
+  for(const i of [0,2]){
+    const f=facade(0,-16.4,16,2.8,i);
+    f.panel(0,6.52,15.12,1.94,dark);
+    for(let j=-5;j<=5;j++)f.panel(j*1.35,6.54,1.22,1.68,j%4?glass:'#32454c',.035,6);
+    f.panel(0,5.22,15.46,.22,rust,.038,9);
   }
-  for(let j=0;j<185;j++){
-    const x=(6.1+rnd()*1.04)*(j%2?1:-1),z=rnd()*70-35;
+  shed(-3.5,-8.6,8.2,4.45,'#8e958d',true);
+  shed(3.55,3.3,7.6,5.36,'#7c3e24');
+  bus(-3.3,16,'#d9b359');
+  barricade(3.1,24.4,6.1,1.28);
+  shed(2,38,8.6,4.3,teal,true);
+  planter(-5.8,33,2.1,4.5,7.42);
+
+  // A: apartments and a quiet, broad pharmacy courtyard. The west service
+  // alley bypasses the ticket office; a bus shields a rotation from the back.
+  block(-32,-31,10,23,3,false,1,'');
+  shed(-22,-31,4.3,5.36,teal,true);
+  shed(-35.6,-14,8.8,4.6,rust);
+  shed(-32.4,-5.7,6.6,4.2,teal);
+  planter(-23.5,-15.5,5.6,3.9,8.32);
+  barricade(-22.8,-7.5,5,1.38);
+  shed(-24.25,1.75,8.5,3.9,stone,true);
+  block(-32,12.6,8,13.2,3,false,1,'АПТЕКА');
+  siteSign(-32,12.6,8,13.2,1,'A',-3.85);
+  block(-11,12,8,15,2,false,2,'');
+  planter(-17,6.9,4,2.6,7.6);
+  planter(-25.65,7,4.7,2,6.81);
+  bus(-29.8,25.9,'#aba57c');
+  shed(-19.33,23,6,3.3,teal);
+  barricade(-34.2,33,5.1,1.53);
+  block(-11.5,34.4,9.3,16,2,false,0,'');
+  shed(-29,40,12,7.4,rust);
+  planter(-22.1,47.5,3.5,3.2,7.54);
+  planter(-36.5,52,4.2,5.2,9.49);
+  planter(-32.5,-48.3,5.6,4.1,6.8);
+
+  // B: tighter, offset turbine yard. Two doglegs in the eastern service
+  // lane give short flanks; exposed centre exits trade distance for speed.
+  shed(30.7,-43,12,4.7,rust);
+  block(32,-25.7,10,16,1,true,3,'');
+  exchanger(23.4,-21);
+  shed(35.1,-11,9.8,5.2,teal);
+  shed(23.8,-3.15,4,3.6,rust);
+  block(14,8.2,10,14.4,1,true,0,'');
+  shed(27.5,5.8,7.5,6.1,iron);
+  pipeway(13,28,6.4,6);
+  b(27.5,3.8,6.4,.46,1.85,.46,iron,9);
+  barricade(34.4,0,6.8,1.17);
+  block(31.5,23.5,5.5,13,2,true,3,'');
+  siteSign(31.5,23.5,5.5,13,3,'B');
+  block(13.1,27,10,14,1,true,1,'');
+  exchanger(23.2,15);
+  shed(24,30.5,6,3.3,'#b7633d');
+  pipeway(13,32,25.8,6.45);
+  shed(36,34,8,3.5,teal);
+  shed(15.2,43,9,5.6,rust);
+  block(30.5,41.8,11.9,7.8,1,true,0,'');
+  barricade(20.4,38,3.8,1.12);
+  for(const s of signs){
+    flat(36.8+s*.76,1.3,.12,56.9,'#454e51',.014,9);
+    for(let i=0;i<9;i++)flat(24+s*4.24,13.64+i*1.99,.18,1.2,'#d7962c',.011,9);
+  }
+  for(let j=0;j<54;j++)flat(36.8,-26.2+j*1.04,2.46,.27,'#65544b',.011,9);
+  for(let j=0;j<221;j++){
+    const x=(6.1+rnd()*1.04)*(j%2?1:-1),z=rnd()*100-50;
     flat(x,z,.1+rnd()*.12,.07+rnd()*.07,j%5?moss:warm,.025,10);
     if(j%3===0)q([x,.02,z],[x+.09,.02,z],[x+.14,.26,z],[x+.13,.25,z],moss,10);
   }

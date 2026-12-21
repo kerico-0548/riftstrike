@@ -116,7 +116,7 @@ window.Demolition=class Demolition{
      const fake=!carrier&&(plan==='bait'&&i>=2||plan==='late'&&i===3);
      const mid=!carrier&&(plan==='split'&&i>=2||plan==='mid'&&i!==0||plan==='wide'&&i===3);
      const lane=fake?-sign*23:mid?sign*5.7:sign*(i===1&&plan!=='push'?(wide?16:28):main)+roll(1.75);
-     b.steps=redirect?[]:[this.snap(lane,-19+roll(3)),this.snap(lane+roll(1.4),-3+roll(2))];
+     b.steps=redirect?[]:[this.snap(lane,-this.g.map.depth*.246+roll(3)),this.snap(lane+roll(1.4),-3+roll(2))];
      if(fake&&!redirect)b.steps.push(this.snap(-p.x,4));
      if(mid&&!redirect)b.steps.push(this.snap(sign*6,5+roll(1.6)));
      if(!mid&&!fake&&!redirect)b.steps.push(this.snap(lane,3.4+roll(1.4)));
@@ -246,7 +246,7 @@ window.Demolition=class Demolition{
  act(b,dt,type){
    const q=this.bomb,g=this.g;
    if(!q.actor){
-     q.actor=b;q.seconds=type==='plant'?PLANT:DEFUSE;
+     q.actor=b;q.seconds=type==='plant'?PLANT:b.kit?3:DEFUSE;
      if(b.human||distance(b,g.view)<12)g.emit('action');
    }
    if(q.actor!==b)return false;
@@ -284,7 +284,7 @@ window.Demolition=class Demolition{
      if(b===this.runner&&!q.carrier&&!q.planted)return {point:q,range:.7,urgent:true};
      if(!q.planted){
        if(this.age<b.lag)return {point:b,range:.5,watch:p};
-       while(b.steps.length&&(distance(b,b.steps[0])<1.7||this.age>15||b.z>b.steps[0].z+2))b.steps.shift();
+       while(b.steps.length&&(distance(b,b.steps[0])<1.7||this.age>this.g.map.depth*.187||b.z>b.steps[0].z+2))b.steps.shift();
        if(b.steps.length)return {point:b.steps[0],range:.9};
        if(b.carrying)return {point:p,range:.45,urgent:true};
      }

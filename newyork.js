@@ -1,7 +1,12 @@
 // East River, Lower Manhattan. Units and collision brushes are in metres.
 window.buildNewYork = function buildNewYork(geo) {
-  const width=70, depth=84, walls=[], sites=[{id:'A',x:-22,z:14,r:3.85},{id:'B',x:22,z:16,r:3.85}];
-  const spawns=[1,-1].map(s=>[0,-8,8,-17,17].map(x=>({x:x*s,z:s*38})));
+  const width=80,depth=116,walls=[];
+  const sites=[{id:'A',x:-24,z:14,r:4},{id:'B',x:26,z:23,r:3.7}];
+  // The park and bus terminal have separate exits onto the avenue.
+  const spawns=[
+    [[-4,53],[-13,51],[1,51],[-9,54],[8,52]],
+    [[3,-53],[12,-51],[-6,-52],[8,-54],[-12,-50]]
+  ].map(row=>row.map(([x,z])=>({x,z})));
   const ink='#192936',iron='#394956',stone='#cbbaa6',white='#fff1d2',sun='#ffb51c',
     asphalt='#666977',shade='#414b60',glass='#477c98',green='#136b54',brick='#c06244';
   const q=(...args)=>geo.quad(...args);
@@ -48,27 +53,34 @@ window.buildNewYork = function buildNewYork(geo) {
       }
     }
   }
-  // Double yellow centre lines, worn zebra crossings, kerbs, paving and bays.
-  flat(0,0,180,180,asphalt,0,3);
-  for(const s of [-1,1]) {
-    flat(20.8*s,0,27.8,84,'#ada79c',.002,1);
-    flat(s*7,0,.32,84,white,.004);
-    flat(0,s*35,70,12,asphalt,.005,3);
-    flat(0,0,70,11,asphalt,.005,3);
-    flat(.13*s,0,.12,84,'#ffc347');
-    flat(0,.13*s,70,.12,'#ffc347');
-    for(let j=-7;j<=7;j++)flat(s*3.65,j*5.34,.12,2.1,white);
-    for(const z of [6.8,28.2]) {
-      for(let j=-7;j<=7;j++)flat(j*.87,s*z,.53,1.98,'#eee8d4',.011);
-      flat(0,s*(z+(z<10?1.5:-1.5)),13.18,.21,white);
+  // Fifth Avenue runs north to south. The west street ends at the subway
+  // square, while the east service road turns into a freight apron.
+  flat(0,0,180,180,'#aca496',0,1);
+  flat(0,0,14.4,116,asphalt,.003,3);
+  flat(-25.5,-32,9,52,'#77777a',.003,3);
+  flat(23,-31,10,54,'#78747b',.003,3);
+  flat(28,19,24,32,'#898c8b',.003,1);
+  flat(-25,13,28,30,'#c6bca7',.003,1);
+  const crosses=[-33.5,-1,34];
+  for(const s of [-1,1]){
+    flat(s*7.08,0,.23,116,stone,.005);
+    flat(s*.148,0,.115,116,'#ffc347',.006);
+    for(let i=-10;i<=10;i++)flat(s*3.6,i*5.48,.115,2.42,white,.006);
+    for(const [x,z] of [[-25.5,-32],[23,-31]])flat(x+4.37*s,z,.12,52,white,.005);
+  }
+  for(const z of crosses){
+    flat(0,z,80,8.5,asphalt,.008,3);
+    for(const s of [-1,1]){
+      flat(23.6*s,z,32,.16,'#f3bb64',.009);
+      for(let j=-7;j<=7;j++)flat(j*.88,z+s*5.43,.58,1.72,'#e2d9bf',.011);
+      flat(0,z+s*6.86,13.43,.24,white,.011);
+      for(let j=-4;j<=4;j++)flat(s*8.01,z+j*.86,1.65,.53,white,.011);
     }
-    for(let j=-5;j<=5;j++)flat(s*8.01,j*.86,1.65,.53,white,.01);
-    for(const t of [-1,1]) {
-      flat(s*22,t*17.27,9,23.5,'#7f8186',.005,3);
-      for(const k of [-1,1])flat(s*22+k*4.44,t*17.27,.13,23.5,white);
-      for(let j=0;j<6;j++)flat(22*s,t*(7.5+j*3.7),.12,1.7,white);
-      if(s>0)flat(0,34*t,69,.15,white);
-    }
+  }
+  for(const z of [-48,-28,-14,8,19,29,44,55]){
+    const x=z%3===0?-6.65:6.65;
+    flat(x,z,.49,1.28,iron,.012);
+    for(let i=-3;i<=3;i++)flat(x,z+i*.15,.38,.07,ink,.013);
   }
   function tank(x,z,y) {
     for(const s of [-1,1])for(const k of [-1,1])b(x+s,y+1,z+k,.13,2,.13,iron);
@@ -173,6 +185,7 @@ window.buildNewYork = function buildNewYork(geo) {
     const part=(u,y,v,w,h,d,c,t=0)=>b(...at(u,y,v),across?d:w,h,across?w:d,c,t);
     solid(x,z,across?5.5:2.44,across?2.44:5.5,1.02);
     walls.push({x,z,w:across?2.96:2.32,d:across?2.32:2.96,h:1.75});
+    flat(x,z,across?5.47:2.33,across?2.33:5.47,'#363a46',.015,3);
     part(0,.48,0,2.41,.4,5.56,ink);
     part(0,.74,0,2.42,.61,5.49,yellow);
     part(0,1.74,0,2.04,.115,2.37,yellow);
@@ -183,6 +196,7 @@ window.buildNewYork = function buildNewYork(geo) {
       q(at(-1.16,1.04,s*1.82),at(1.16,1.04,s*1.82),at(1.02,1.7,s*1.17),at(-1.02,1.7,s*1.17),'#31556d');
       part(0,.68,s*2.761,1.29,.34,.06,iron);
       part(0,.56,s*2.81,.51,.18,.042,sun);
+      for(const k of [-1,1])part(k*.93,.25,s*1.76,.36,.48,.52,'#191a22');
       const side=facade(x,z,across?5.5:2.42,across?2.42:5.5,(across?0:1)+(s<0?2:0));
       side.panel(0,.82,1.94,.07,ink);
       side.panel(0,.65,.69,.41,ink);
@@ -225,42 +239,217 @@ window.buildNewYork = function buildNewYork(geo) {
     const sign=facade(x+s*.87,z,2.66,.19,z>0?0:2);
     label(sign,s>0?'5 AVE':'12 ST',0,4.46,.39);
   }
-  // Two lateral streets lead to the sites. The short approach through the
-  // station plaza is exposed to both flanks, with split cover along Broadway.
-  for(const s of [-1,1]){
-    solid(0,s*42.5,70,1,2.35,'#b7b4a9',1);
-    solid(s*35.5,0,1,86,2.35,'#b7b4a9',1);
-    b(0,2.35,s*42.5,70,.16,1.13,iron);
-    b(s*35.5,2.35,0,1.13,.16,86,iron);
-    block(12.55*s,19*s,9.3,12,3,brick,s>0?0:2,'DELI',true);
-    block(-12.55*s,19*s,9.3,12,2,'#d49564',s>0?0:2,'CAFE');
-    flag(facade(-12.55*s,19*s,9.3,12,s>0?0:2),-.97);
-    block(12.6*s,0,7.7,9.2,3,'#9b4e3f',s>0?3:1,'PIZZA',true);
-    tank(s*12.6,0,14.05);
-    tower(s*13.4,-54,16,15,37,s>0);
-    tower(s*31,-56,16,17,51);
-    tower(-5*s,s*62,16,14,57);
-    tower(-51,s*24,17,17,s>0?42:60);
-    block(-41,s*13,12,24,5,s>0?'#b47761':'#bc654f',1,'HOTEL',true,true);
-    block(s*24,s*49,20,12,4,'#af5a40',s>0?2:0,'HOTEL',false,true);
-    tower(48,s*38,16,18,40);
-    tank(-40,s*13,20.62);
-    kiosk(2.94*s,9*s,5.32,2.83,green,'METRO');
-    kiosk(-3.13*s,28.49*s,5.51,2.92,'#3e5b70','NEWS');
-    taxi(-3.4*s,17.42*s);
-    taxi(21.54*s,22.58*s,true);
-    taxi(-21.75*s,8.35*s,true);
-    block(29.35*s,6.3*s,8.9,6.5,2,'#e1ac79',s>0?0:2,'CAFE');
-    kiosk(-29.5*s,6.12*s,5.3,3.88,'#bc4a33','DELI');
-    kiosk(28.6*s,26*s,6.5,4.7,green,'METRO');
-    kiosk(-28.9*s,25*s,6.7,4.5,'#444757','NEWS');
-    kiosk(21.4*s,-.79*s,4.2,3.7,'#12685c','CAFE');
-    for(const t of [-1,1]){
-      signal(-7.8*s,t*6.51,s);
-      signal(-7.8*s,t*28.7,s);
+  // A city bus is tall solid cover. In contrast the cabs leave a shot over
+  // the engine. A bus can be flanked at both ends or bypassed via a side lane.
+  function bus(x,z,across=false){
+    const w=across?11.2:2.75,d=across?2.75:11.2;
+    solid(x,z,w,d,3.2);
+    flat(x,z,w+.02,d+.02,'#353946',.015,3);
+    b(x,1.77,z,w,2.9,d,'#e1e4d8',2);
+    b(x,.46,z,w+.04,.51,d+.04,ink,2);
+    b(x,3.26,z,w*.77,.32,d*.77,iron,2);
+    for(let i=0;i<4;i++){
+      const side=facade(x,z,w,d,i),l=side.span;
+      side.panel(0,1.1,l,.62,'#116198');
+      side.panel(0,1.48,l,.09,sun);
+      side.panel(0,2.31,l-.12,1.43,ink);
+      if(l<3){
+        side.panel(0,2.23,l-.3,1.08,'#28485f',.03,6);
+        label(side,'M15',0,2.92,.17,sun,.04);
+        for(const s of [-1,1])side.panel(.99*s,.81,.41,.13,white,.04,5);
+      }else{
+        for(let k=-4;k<=4;k++)side.panel(k*1.22,2.31,1.12,1.19,k%3?'#3e5e74':'#6d899a',.03,6);
+        side.panel(0,2.64,l-.15,.063,ink,.05);
+        label(side,'CITY BUS',.2,1.09,.32,white,.06);
+        side.panel(4.79,1.58,1.26,2.89,ink,.055);
+        for(const k of [-1,1]){
+          side.panel(4.79+.29*k,1.65,.48,2.34,'#354f5a',.073,6);
+          side.panel(5.49*k,.66,.16,.24,k===1?white:'#fd5028',.08,5);
+        }
+        // Colour-coded route signs on the flanks are legible at spawn.
+        // Local right on the south-facing side points toward world -X.
+        if(across)for(const k of [-1,1]){
+          const west=(i===0?k:-k)<0,tint=west?'#4ed3ff':'#ffa249';
+          side.panel(k*3.13,2.3,1.83,.96,ink,.067,5);
+          label(side,west?'A':'B',k*2.82,2.29,.73,tint,.083);
+          const a=k*3.71,v=.083;
+          q(side.p(a,2.29,v),side.p(a-k*.40,2.59,v),
+            side.p(a-k*.40,2.28,v),side.p(a-k*.40,1.99,v),tint,5);
+        }
+        for(const u of [-3.53,3.47]){
+          for(const [r,offset,c] of [[.59,.05,'#161e28'],[.32,.07,'#bfc4c0'],[.16,.09,iron]]){
+            const rim=j=>side.p(u+r*Math.cos(j*Math.PI/6),.59+r*Math.sin(j*Math.PI/6),offset);
+            for(let j=0;j<12;j+=2)q(side.p(u,.59,offset),rim(j),rim(j+1),rim(j+2),c);
+          }
+        }
+      }
     }
   }
-  kiosk(0,0,5.17,3.28,'#b3312c','HOT DOGS');
+  function freight(x,z,across,col,stacked=false){
+    const w=across?6.14:2.49,d=across?2.49:6.14;
+    solid(x,z,w,d,stacked?5.18:2.59);
+    for(let j=0;j<=(stacked?1:0);j++){
+      const y=j*2.59+1.295;
+      b(x,y,z,w,2.59,d,j?'#8f4637':col,2);
+      for(let i=0;i<4;i++){
+        const f=facade(x,z,w,d,i),l=f.span;
+        for(const s of [-1,1])f.panel(0,y+s*1.24,l,.104,iron);
+        if(l>3){
+          for(let k=-8;k<=8;k++)f.panel(k*.33,y,.063,2.34,'#343f48',.026);
+          f.panel(0,y,2.88,.8,ink,.031);
+          label(f,'PIER 12',0,y,.34,white,.04);
+        }else{
+          f.panel(0,y,.064,2.44,ink);
+          for(const u of [-.89,-.29,.29,.89])f.panel(u,y,.057,2.37,stone,.031);
+          f.panel(.52,y+.73,.43,.28,sun,.041,5);
+        }
+      }
+    }
+  }
+  function planter(x,z,w,d){
+    solid(x,z,w,d,1.19,'#9b9281',1);
+    b(x,1.17,z,w+.08,.14,d+.08,stone);
+    b(x,1.28,z,w-.25,.23,d-.25,'#537457',10);
+    b(x,1.39,z,w-.51,.13,d-.51,'#73934e',10);
+  }
+  function waymark(x,z,w,d,dir,id,y=3.03){
+    const f=facade(x,z,w,d,dir),col=id==='A'?'#4ed3ff':'#ffa249';
+    f.panel(0,y,2.45,2.45,ink,.21,5);
+    f.panel(0,y-1.11,2.43,.17,col,.22,5);
+    label(f,id,0,y+.06,1.67,col,.23);
+  }
+  // Masonry and shop fronts recede into the skyline beyond the play space.
+  for(const s of [-1,1]){
+    solid(0,s*58.5,80,1,2.35,'#b7b4a9',1);
+    solid(s*40.5,0,1,118,s>0?1.32:2.35,'#b7b4a9',1);
+    b(0,2.35,s*58.5,80,.16,1.13,iron);
+    b(s*40.5,s>0?1.32:2.35,0,1.13,.16,118,iron);
+    tower(17*s,-70,15,15,43,s>0);
+    tower(s*34,-73,13,16,58);
+    tower(-8*s,s*81,13,15,63,s<0);
+    tower(-56,s*36,16,17,s>0?37:54);
+    block(-47,s*14,12,26,4,s>0?'#b47761':'#bc654f',1,'HOTEL',true,true);
+    block(s*22,s*65,19,12,3,'#af5a40',s>0?2:0,'HOTEL',false,true);
+    tower(50,s*45,15,18,40);
+    tank(-48,s*14,17.42);
+    for(const z of crosses)signal(-7.74*s,z+s*4.77,s);
+  }
+  // South terminal. Two exits between the depot and a narrow pizza alley,
+  // plus a longer waterside flank behind the haulage sheds.
+  block(-34.8,-44,10.4,16,2,'#ac593a',1,'PIZZA');
+  block(-13.7,-41.8,11.4,9.3,3,brick,0,'DELI',true);
+  flag(facade(-13.7,-41.8,11.4,9.3,2),-1.3);
+  taxi(-24,-34,true);
+  block(16,-40.7,12.7,8.1,2,'#7c4944',2,'CAFE');
+  bus(-.53,-42.6,true);
+  kiosk(28.7,-46.8,6.17,4.52,green,'METRO');
+  freight(35.6,-38.9,true,'#167678');
+  taxi(21.3,-32.8,true);
+  // West route bends around the newsstand. A short alley rejoins the
+  // avenue behind the coffee shop, clear of the main intersection.
+  block(-35.55,-18.5,8.9,17,3,'#984c38',1,'HOTEL',true);
+  block(-13,-21.5,10.3,14.4,3,'#b48b6d',3,'CAFE');
+  kiosk(-24.44,-20.4,7.27,3.76,'#3e5b70','NEWS');
+  block(-14.1,-4.2,12.3,10.45,2,'#995138',1,'PIZZA');
+  tank(-14.1,-4.2,10.72);
+  taxi(-26.6,-7.7);
+  kiosk(-35.3,1.6,4.92,4,'#bc4a33','DELI');
+  // East loading alley. Three overlapping corners keep the bridge-side
+  // run out of sight of the opposing spawn without closing the outer loop.
+  block(12.1,-15,8.7,14.4,3,'#dc915d',3,'DELI',true);
+  tank(12.1,-15,14.02);
+  block(28.9,-22.6,11.8,10.1,2,'#a75238',2,'HOTEL');
+  freight(36.8,-10.8,false,'#32677f');
+  taxi(21.8,-12.1,true);
+  block(26.8,1,10.45,12.53,3,'#76463c',1,'CAFE');
+  flag(facade(26.8,1,10.45,12.53,2),.9);
+  // Middle. Opposite sides of the buses and cabs provide staggered
+  // peek positions, with two short side streets for switching sites.
+  kiosk(3,-27.9,5.32,3.66,'#aa412b','HOT DOGS');
+  taxi(-3.45,-18);
+  kiosk(-5.3,-7,5.29,2.97,green,'METRO');
+  bus(3.54,-3.3);
+  kiosk(-.42,7.36,6.99,3.21,'#3e5b70','NEWS');
+  taxi(-4.42,19.65);
+  block(12.44,8.5,8.77,12.29,2,'#b76343',3,'PIZZA',true);
+  kiosk(6.41,12.35,3.31,4.27,'#813b35','CAFE');
+  block(11.9,26.8,8.1,9.68,3,'#805549',3,'DELI');
+  taxi(4.68,27);
+  bus(.7,34,true);
+  // A: the covered subway ticket court. Two granite piers flank an open
+  // passage under a vaulted glass arcade. Planters offer low sight lines.
+  block(-35.5,16.3,9,14.7,3,'#b69674',1,'METRO');
+  const station=facade(-35.5,16.3,9,14.7,1);
+  station.panel(0,4.96,12.5,1.56,green,.24);
+  label(station,'FIFTH AVENUE',0,4.96,.89,white,.29);
+  for(const z of [8.52,20.54]){
+    solid(-18.05,z,1.22,1.26,6.71,'#b3a896',1);
+    b(-18.05,.34,z,1.38,.68,1.43,iron);
+    b(-18.05,6.38,z,1.39,.51,1.47,green);
+  }
+  b(-18.05,6.67,14.53,.39,.39,13.4,green);
+  for(let i=0;i<7;i++){
+    const z=8.23+2.1*i;
+    const p=(j,o=0)=>[-31.15+j*3.31,6.79+Math.sin(j*Math.PI/4)*1.6,z+o];
+    for(let j=0;j<4;j++){
+      beam(p(j),p(j+1),.126,green);
+      if(i<6)q(p(j,.09),p(j+1,.09),p(j+1,2),p(j,2),'#70adc1',6);
+    }
+  }
+  for(const s of [-1,1]){
+    const f=facade(-24.47,14.53,12.7,12.7,s>0?0:2);
+    f.panel(0,6.53,7.6,1.32,ink,.11);
+    label(f,'SUBWAY A',0,6.53,.87,'#4ed3ff',.13);
+  }
+  kiosk(-23,4.08,5.58,2.78,green,'METRO');
+  waymark(-23,4.08,5.58,2.78,2,'A',1.68);
+  planter(-30.27,11.45,1.42,3.96);
+  planter(-23.6,19.94,5.61,1.36);
+  kiosk(-12.28,12.76,5.65,4.86,'#833c2b','DELI');
+  block(-15.65,27.25,12.66,9.38,2,'#a65a42',0,'CAFE');
+  waymark(-15.65,27.25,12.66,9.38,0,'A',6.32);
+  taxi(-24.68,29);
+  // B: the pier apron has a long sight line under the bridge and an
+  // alternate close route through two stacks of shipping containers.
+  freight(33.91,12.72,true,'#146e76',true);
+  freight(20.64,16.43,true,'#c45d32');
+  freight(34.15,21.64,false,'#20526e');
+  freight(18.87,26.38,false,'#356680',true);
+  freight(26.4,30.23,true,'#817052');
+  waymark(33.91,12.72,6.14,2.49,2,'B',3.65);
+  waymark(26.4,30.23,6.14,2.49,0,'B',1.35);
+  for(const s of [-1,1]){
+    const x=26+s*7.26;
+    flat(x,22,.14,18.3,'#eca633',.012);
+    for(let j=0;j<10;j++)flat(x+s*.43,13.6+j*1.84,.53,.73,'#dda12f',.012);
+    b(x,7.48,22,.82,.59,18.4,'#b64722',2);
+    for(const z of [13,31])b(x,7.48,z,.91,.92,1.26,iron);
+  }
+  for(const [x,z] of [[18.74,13.06],[33.26,31.08],[18.74,31.08]]){
+    solid(x,z,1.15,1.21,7.41,'#c14722',2);
+    b(x,1.16,z,1.23,2.32,1.28,iron);
+    for(let j=0;j<4;j++)b(x,.46+j*.48,z,1.24,.16,1.29,sun);
+  }
+  b(33.26,6.3,13.06,1.15,2.28,1.21,'#c14722',2);
+  for(const z of [13.1,31]){
+    b(26,7.41,z,15.1,.69,.79,'#c14722',2);
+    b(26,8.74,z,15.1,.29,.41,'#c14722',2);
+    for(let i=0;i<12;i++)beam([18.74+i*1.21,7.66+i%2,z],[19.95+i*1.21,8.66-i%2,z],.152,'#c14722');
+    const f=facade(26,z,15,.88,z>20?0:2);
+    f.panel(0,7.84,7.84,1.37,ink,.04);
+    label(f,'PIER 12 B',0,7.84,.74,'#ffa249',.06);
+  }
+  // North taxi rank and theatre square have three unequal passages to
+  // the map centre. The direct cross street allows fast site rotations.
+  block(-33.7,35,12.6,17.29,2,'#9a4239',1,'HOTEL',true);
+  block(-15.8,41.54,11.7,9.14,3,'#a84c40',0,'CINEMA');
+  flag(facade(-15.8,41.54,11.7,9.14,0),-2.43);
+  kiosk(-26.26,49.05,6.4,3.46,'#3e5b70','NEWS');
+  taxi(-4.64,43.2);
+  kiosk(5.5,44.1,5.85,3.11,green,'METRO');
+  block(17.33,46.6,10.68,16.21,3,brick,3,'PIZZA',true);
+  taxi(27.5,40.5);
+  kiosk(34,48,5.9,4.15,'#a64835','CAFE');
   // Suspension bridge across the East River, seen through the east openings.
   const bridge='#796c61';
   b(59,7.1,0,6.7,1.76,160,iron);

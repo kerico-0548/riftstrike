@@ -187,10 +187,10 @@ function surfaceAtlas(walls){
  }
  for(const {x,z,w,d,h} of walls){
    const left=x-w/2,right=x+w/2,back=z-d/2,front=z+d/2;
-   const pixel=v=>Math.min(255,Math.max(0,Math.floor(v*256/96+128)));
+   const pixel=v=>Math.min(255,Math.max(0,Math.floor(v*256/128+128)));
    const a=pixel(left-2),b=pixel(right+2+h*.6),c=pixel(back-2),f=pixel(front+2+h*.4);
    for(let j=c;j<=f;j++)for(let i=a;i<=b;i++){
-     const u=(i-127.5)*.375,v=(j-127.5)*.375;
+     const u=(i-127.5)*.5,v=(j-127.5)*.5;
      const dx=Math.max(0,left-u,u-right),dz=Math.max(0,back-v,v-front);
      const proximity=Math.max(0,1-.56*hypot(dx,dz));
      const entry=Math.max((u-right)/.6,(v-front)/.4,0);
@@ -206,7 +206,7 @@ function surfaceAtlas(walls){
 // .6 m east and .4 m south. Bake once for both backends, including roof
 // beams, cranes, signs and other objects outside the collision mesh.
 function sunlight(src){
- const dst=new Uint8Array(512*512), unit=512/96;
+ const dst=new Uint8Array(512*512), unit=512/128;
  function tri(i,j,k){
    const a=src[i+1],b=src[j+1],c=src[k+1];
    if(Math.max(a,b,c)<.1)return;
@@ -290,6 +290,12 @@ void main(){
    float soot=(1.-smoothstep(.0,1.12+g,loc.y))*(horizontal?0.:1.);
    float weathering=(.89+.44*weather.y);
    c*=1.+v*.15+m*.13+g*.23-soot*.24*weathering;
+   if(!horizontal){
+     // Rain streaks follow gravity. Dust accumulates on the lowest courses.
+     float run=texture2D(noiseMap,uv*vec2(.085,.0031)).b;
+     c*=1.-(.10+.11*weather.y)*smoothstep(.495,.73,run)*fade;
+     c=mix(c,vec3(.385,.31,.217),soot*weather.w*.19);
+   }
    if(mode<1.5){
      vec2 panel=fract(uv/3.);
      float spot=step(length(abs(panel-.5)-.443),.012);
@@ -306,7 +312,12 @@ void main(){
      if(horizontal&&weather.y>0.){
        float puddle=smoothstep(.051,.144,g+.145*m+v*.028);
        float grazing=1.-clamp((eye.y-loc.y)/max(1.,distanceToEye),.0,1.);
-       c=mix(c,c*.48+mist*(.18+.32*grazing),puddle*weather.y);
+       vec3 sky=mix(skyTint,mist,.51+g*.22);
+       float sheen=puddle*weather.y*fade;
+       c=mix(c,c*.46+sky*(.16+.42*grazing*grazing),sheen);
+       vec3 reflected=reflect(normalize(loc-eye),vec3(v*.035,1.,m*.045));
+       float gleam=max(0.,dot(reflected,normalize(vec3(-.6,1.,-.4))));
+       c+=vec3(.58,.50,.36)*pow(gleam,24.)*sheen*weather.z;
      }
    }else if(mode<4.5){
      float seamline=max(seam(uv.x/1.5),seam(uv.y/1.5));
@@ -345,15 +356,23 @@ void main(){
    c+=vec3(.116,.096,.051)*step(.914,paneLight)*frame;
  }
  if(mode<4.5||(mode>5.5&&mode<6.5)||mode>7.5){
-   vec2 proj=.5+(loc.xz+loc.y*vec2(.6,.4))/96.;
+   vec2 proj=.5+(loc.xz+loc.y*vec2(.6,.4))/128.;
    vec2 bounds=abs(proj-.5);
    float blocker=texture2D(sunMap,clamp(proj,.001,.999)).r*42.5-loc.y;
-   float occ=smoothstep(.28,.85,blocker)*(1.-smoothstep(.46,.5,max(bounds.x,bounds.y)));
+   float occ=smoothstep(.28,.85,blocker);
+   if(horizontal&&distanceToEye<32.){
+     vec2 halfStep=vec2(.00087,.00055);
+     float a=texture2D(sunMap,proj+halfStep).r*42.5-loc.y;
+     float b=texture2D(sunMap,proj-halfStep).r*42.5-loc.y;
+     occ=.5*occ+.25*(smoothstep(.28,.85,a)+smoothstep(.28,.85,b));
+   }
+   occ*=1.-smoothstep(.47,.5,max(bounds.x,bounds.y));
    if(loc.y<1.65){
-     float contact=texture2D(noiseMap,clamp(.5+loc.xz/96.,.005,.995)).g;
+     float contact=texture2D(noiseMap,clamp(.5+loc.xz/128.,.005,.995)).g;
      occ+=contact*(1.-smoothstep(.02,1.65,loc.y))*2.;
    }
-   c*=1.-min(occ,1.38)*vec3(.373,.301,.214)*(.48+.52*weather.z);
+   c*=1.-min(occ,1.38)*vec3(.406,.331,.236)*(.48+.52*weather.z);
+   c+=skyTint*.035*min(1.,occ);
  }
  float haze=smoothstep(3.,fogRange,distanceToEye)*.82;
  c+=.083*(c-.39)*clamp(1.-distanceToEye*.016,0.,1.);

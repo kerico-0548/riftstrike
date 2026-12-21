@@ -33,11 +33,12 @@ $('sparks').innerHTML=Array.from({length:27},(_,k)=>`<b style="left:${Math.rando
 const fmt=n=>n.toLocaleString('ru-RU'),teams=['Альфа','Омега'],hues=['#59d6ff','#ff7037'],maps={port:'Порт',canyon:'Каньон',newyork:'Нью-Йорк',chernobyl:'Чернобыль'};
 const factions=['Спецназ','Террористы'];
 const grenadeNames={frag:'Осколочная',flash:'Световая',smoke:'Дымовая'};
-const types=[...Object.keys(Weapons),...Object.keys(grenadeNames)];
+// Keep all v6 indexes stable, including each grenade's market value.
+const types=[...Object.keys(Weapons).filter(t=>t!=='burst'),...Object.keys(grenadeNames),'burst'];
 const primaries=types.filter(k=>Weapons[k]?.slot==='primary');
-const classLabels={rifle:'Автомат',smg:'Пистолет-пулемёт',sniper:'Снайперская винтовка',shotgun:'Дробовик',lmg:'Пулемёт',dmr:'Полуавтомат',pistol:'Пистолет',heavy:'Тяжёлый пистолет',
+const classLabels={rifle:'Автомат',smg:'Пистолет-пулемёт',sniper:'Снайперская винтовка',shotgun:'Дробовик',lmg:'Пулемёт',dmr:'Полуавтомат',pistol:'Пистолет',burst:'Пистолет · очередь',heavy:'Тяжёлый пистолет',
  carbine:'Карабин',vector:'Скорострельный ПП',scout:'Лёгкая снайперская',knife:'Нож',gloves:'Перчатки',frag:'Граната',smoke:'Граната',flash:'Граната'};
-const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический','Неймрис','Атлас','Франклин','Основатель'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272','#ffda7c','#c9a9ff','#80f4bb','#ff7995'];
+const rarities=['Стандартный','Редкий','Эпический','Легендарный','Мифический','Неймрис','Атлас','Франклин','Основатель','Полярная ночь'],colors=['#a2bbcc','#53bafa','#b077ff','#ffa241','#ff5272','#ffda7c','#c9a9ff','#80f4bb','#ff7995','#59fff1'];
 const patterns=[
 'Графит 364251 19232e 788b9b','Вулкан 19212e ff672a ece8df','Радиант 25154a c94bf5 59faff','Тайфун 0c416e 25d6ea e7f8ff',
 'Фантом 1d2332 ef225e ffc3b1','Пустыня a76d39 f5c978 6d402f','Неон 092327 b2ff21 2dbabb','Сакура 382f50 f69abe fdf7e5',
@@ -101,6 +102,7 @@ const premiumSkins=[
  ['shotgun','Сверхновая',185,'Золотой фонд',410],
  ['smg',    'Пегас',180,'Капитал',390],
  ['heavy',  'Арктур',165,'Монетный двор',375],
+ ['burst',  'Сириус',175,'Монополия',395],
  ['pistol', 'Спика',160,'Либерти',350],
  ['frag',   'Метеор',150,'Слиток',330],
  ['flash',  'Вспышка',140,'Карат',315],
@@ -119,6 +121,11 @@ for(const [type,name] of [['knife','Первый клинок'],['gloves','Кр�
  const id=type+'-dev';
  byID[id]={id,type,k:types.indexOf(type),name,price:0,rarity:8,series:'exclusive',collection:'Основатель',
    skin:{base:'#170e1a',accent:'#fd3258',trim:'#ffe28a',pattern:11,exclusive:true}};
+}
+for(const [type,name] of [['knife','Ледокол'],['gloves','Полярное сияние'],['burst','Северная звезда']]){
+ const id=type+'-polar';
+ byID[id]={id,type,k:types.indexOf(type),name,price:0,rarity:9,series:'exclusive polar',collection:'Полярная ночь',
+   skin:{base:'#09162d',accent:'#00e9d4',trim:'#dddfff',pattern:12,exclusive:true,polar:true}};
 }
 const finishClass=o=>o.series?' special '+o.series:'';
 const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
@@ -258,7 +265,7 @@ const shopOptions={all:'Все',franklin:'Франклин',atlas:'Атлас',n
 $('categories').innerHTML=Object.entries(shopOptions).map(([v,n])=>`<button class="filter" data-cat="${v}">${n}</button>`).join('');
 const shopFilters=$('categories').querySelectorAll('button');
 shopFilters.forEach(k=>k.onclick=()=>{category=k.dataset.cat;listShop()});
-const featuredSkins=['knife-franklin','gloves-atlas','frag-franklin','carbine41','scout-franklin','vector-atlas','knife-neymris','smoke18','rifle-franklin','flash-atlas','pistol23','gloves-franklin',
+const featuredSkins=['knife-franklin','gloves-atlas','frag-franklin','carbine41','scout-franklin','vector-atlas','burst-franklin','knife-neymris','smoke18','rifle-franklin','flash-atlas','pistol23','gloves-franklin',
  'heavy43','smg47','shotgun-atlas','sniper-neymris','dmr44','rifle41','gloves-neymris','shotgun59','lmg54','knife64','gloves56','pistol60','sniper63','shotgun17','lmg9','dmr3','heavy14','knife9','gloves3','sniper23','smg6','pistol2','rifle10','knife19','rifle17','gloves18','sniper26'];
 const featureRank=new Map(featuredSkins.map((id,i)=>[id,i]));
 const matchesType=(o,model)=>!model||o.type===model||(model==='guns'&&Weapons[o.type]?.slot)||(model==='grenades'&&grenadeNames[o.type]);
