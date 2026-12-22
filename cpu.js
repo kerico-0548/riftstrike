@@ -30,7 +30,7 @@
     mesh.buf=null;
     return {p:new Float32Array(pos),faces,materials,projected:new Uint8Array(projected)};
   }
-  window.cpuArena=(canvas,map,mesh,Mesh,name,atlas,sunlight,climate)=>{
+  window.cpuArena=(canvas,map,mesh,Mesh,name,atlas,sunlight,climate,span=128)=>{
     const ctx=canvas.getContext('2d',{alpha:false}), actorsCache=new Map();
     const [fogR,fogG,fogB]=climate.mist.map(v=>255*v);
     const [skyR,skyG,skyB]=climate.sky.map(v=>255*v);
@@ -163,10 +163,10 @@
             // Reconstruct world coordinates for the surface selected by depth.
             const X=eye.x+(fx+x*zx)*d,Z=eye.z+(fz+x*zz)*d,Y=eye.y+fy*d;
             const sx=X+Y*.6,sz=Z+Y*.4;
-            if(Math.abs(sx)<47.8&&Math.abs(sz)<47.8)
-              shadow=smooth((blocker(sx*512/128+255.5,sz*512/128+255.5)-Y-.28)/.57);
-            if(Y<1.65 && Math.abs(X)<47 && Math.abs(Z)<47)
-              shadow=min(1.38,shadow+2*sample(X*256/128+127.5,Z*256/128+127.5,1)*(1-smooth((Y-.02)/1.63)));
+            if(Math.abs(sx)<span*.49&&Math.abs(sz)<span*.49)
+              shadow=smooth((blocker(sx*512/span+255.5,sz*512/span+255.5)-Y-.28)/.57);
+            if(Y<1.65 && Math.abs(X)<span*.49 && Math.abs(Z)<span*.49)
+              shadow=min(1.38,shadow+2*sample(X*256/span+127.5,Z*256/span+127.5,1)*(1-smooth((Y-.02)/1.63)));
             if(t===6){
               const a=(X+Z)/1.4,j=Y/2.7,l=Math.floor(a),row=Math.floor(j),u=a-l,v=j-row;
               if(min(u,1-u)<.024||min(v,1-v)<.022)light=.44;

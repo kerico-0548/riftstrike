@@ -6,13 +6,17 @@ const hud=$('hud'),world=$('world'),canvas=hud.getContext('2d'),K=new Set();
 let move=null,joy=null,locked=false,x0=0,y0=0,firePad=null,touch=false,loading=false;
 const c={x:0,z:0,ads:false,fire:false,jump:false,touch:false,use:false};
 let liveShop=null;
+let held='',raised=0,lastPose=0;
+function equipView(){
+ held='';Armory.equip?.();
+}
 const refill=$('resupply');
 function dismissShop(){
  if(!liveShop)return;
  liveShop=null;closePanel();stopMove();
 }
 function purchaseEffect(){
- Armory.equip?.();loadout();hudMode();Sfx.play('buy');
+ equipView();loadout();hudMode();Sfx.play('buy');
 }
 function supplyScreen(){
  if(liveShop||!game||paused||!$('shade').hidden||net?.waiting||net?.pendingSupply)return;
@@ -82,7 +86,7 @@ function toss(kind){
 UtilityHUD.init(toss);
 function switchTo(k){
  if(!k||!game?.alive||paused||game.shopping||game.finished||game.pauseTime||net?.waiting||game.ops?.bomb.actor===game.me)return;
- if(k===game.me.type){if(!game.me.reload)Armory.equip?.();return}
+ if(k===game.me.type){if(!game.me.reload)equipView();return}
  if(net&&!net.host)net.act('slot',k);
  game.switch(k);
  activeSlot();
@@ -170,7 +174,7 @@ function event(kind,b){
    return;
  }
  if(kind==='spawn'){
-   Armory.equip?.();stopMove();
+   equipView();stopMove();
    if(game){hudMode();activeSlot();if(net&&game.tdm&&!game.shopping)loadout()}
    return;
  }
@@ -181,6 +185,7 @@ function event(kind,b){
  Sfx.play(kind);
 }
 window.startDuo=room=>{
+ window.leaveTour?.();
  oldConfig={map:data.map,mode:data.mode,team:data.team};
  Object.assign(data,{map:room.map,mode:room.mode,team:room.team});refresh();
  startGame(room);
@@ -210,6 +215,14 @@ function startGame(room=null){
  loading=false;
 }
 $('play').onclick=()=>startGame();
+window.openZoneTour=()=>{
+ if(game||loading||window.leaveTour)return;
+ try{
+   const key='chernobyl:true';
+   if(level?.key!==key){level?.dispose();level=null;level=createArena(world,'chernobyl',true);level.key=key}
+   window.zoneTour(world,level);
+ }catch(e){console.error(e);notice('Не удалось открыть осмотр карты.')}
+};
 function buyScreen(){
  dismissShop();refill.hidden=true;
  stopMove();release();Radio.phase('buy');
@@ -217,7 +230,7 @@ function buyScreen(){
  UtilityHUD.clear();
  $('netWait').hidden=true;
  openBuy(game,()=>{
-   net?.purchase();Armory.equip?.();stopMove();loadout();hudMode();Radio.init();Radio.phase('match');Sfx.play('start');
+   net?.purchase();equipView();stopMove();loadout();hudMode();Radio.init();Radio.phase('match');Sfx.play('start');
    stamp=performance.now();request();loop(stamp);
  },exit);
 }
@@ -270,7 +283,7 @@ window.addEventListener('blur',()=>{if(game&&!paused){if(net)stopMove();else pau
 if('serviceWorker' in navigator&&location.hostname.endsWith('.github.io')){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
-world.addEventListener('webglcontextlost',e=>{e.preventDefault();if(game)pause()});
+world.addEventListener('webglcontextlost',e=>{e.preventDefault();window.leaveTour?.();if(game)pause()});
 world.addEventListener('webglcontextrestored',()=>{level=createArena(world,data.map,data.mode===2);level.key=data.map+':'+(data.mode===2);resize()});
 function look(dx,dy,screenDrag){
  if(!game||paused||!game.alive||net?.waiting||game.shopping)return;
@@ -507,8 +520,13 @@ function drawHud(g,v,w,h){
      line(mid-h*.48,cy,mid+h*.48,cy,1.5,'#18212b');line(mid,cy-h*.48,mid,cy+h*.48,1.5,'#18212b');
    }else{
      a.setTransform(1,0,0,1,0,0);
-     Armory.draw(a,hud.width,hud.height,{type,skin:skin(type),gloves:skin('gloves'),time:net&&!net.host?net.frameTime:g.time,bob:v.motion,kick:v.kick,flash:v.flash/.065,
-       reload:q?.actor===v ? .47:v.reload?1-v.reload/Weapons[type].reload:0,ads:v.ads,swing:v.swing?1-v.swing/.38:0});
+     const now=performance.now(),dt=Math.min(.12,(now-lastPose)*.001);lastPose=now;
+     if(held!==type){held=type;raised=now}
+     if(v.kick>0||v.ads>.15||v.reload||v.swing)raised=now-400;
+     const pose={type,skin:skin(type),gloves:skin('gloves'),time:net&&!net.host?net.frameTime:g.time,bob:v.motion,kick:v.kick,flash:v.flash/.065,
+       reload:q?.actor===v ? .47:v.reload?1-v.reload/Weapons[type].reload:0,ads:v.ads,swing:v.swing?1-v.swing/.38:0,
+       phase:v.phase,dt,equip:Math.min(1,(now-raised)/400)};
+     if(!level.viewModel?.(pose))Armory.draw(a,hud.width,hud.height,pose);
      a.setTransform(px,0,0,px,0,0);
    }
    const d=(.25+v.kick*.29+v.motion*.105)*u;

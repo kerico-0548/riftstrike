@@ -132,6 +132,7 @@ const defaultEquip=Object.fromEntries(types.map(k=>[k,k+(k==='rifle'?1:0)]));
 let data={nick:'Игрок',coins:2500,dev:false,owned:[...types.map(t=>t+'0'),'rifle1'],eq:{...defaultEquip},primary:'rifle',team:0,mode:0,map:'port',
  sens:1,volume:.55,music:.45,voice:.85,level:1,assist:true,stats:[0,0,0,0],quality:1,touch:false};
 try{Object.assign(data,JSON.parse(localStorage.getItem('rift:1')||'{}'))}catch{}
+if(new URLSearchParams(location.search).get('map')==='chernobyl')data.map='chernobyl';
 data.allyLevel??=data.level;data.enemyLevel??=data.level;
 $('social').onclick=()=>Party.open();
 // Keep all existing equipment and append the free defaults for new slots.
@@ -192,7 +193,8 @@ function changeTab(next,filter='all'){
 document.querySelectorAll('[data-tab]').forEach(k=>k.onclick=()=>changeTab(k.dataset.tab));
 document.querySelectorAll('.mode').forEach(k=>k.onclick=()=>{data.mode=+k.dataset.mode;save();refresh()});
 $('map').onclick=()=>{
- modal('Карта',`<div class="twocol mapOptions">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${['Грузовой терминал','Радиообсерватория','Манхэттен','Припять'][i]}</span></button>`).join('')}</div>`,true);
+ modal('Карта',`<div class="twocol mapOptions">${Object.keys(maps).map((id,i)=>`<button data-map="${id}" class="mapcard ${data.map===id?'picked':''}" style="--pic:url(${id}.webp)"><strong>${maps[id]}</strong><span>${['Грузовой терминал','Радиообсерватория','Манхэттен','Припять · 90 × 176 м'][i]}</span></button>`).join('')}</div><button id="tourLink">${ico('pin')} Осмотреть Чернобыль в 3D ${ico('play')}</button>`,true);
+ $('tourLink').onclick=()=>{closePanel();window.openZoneTour()};
  document.querySelectorAll('[data-map]').forEach(k=>k.onclick=()=>{data.map=k.dataset.map;save();refresh();closePanel()});
 };
 $('team').onclick=()=>{

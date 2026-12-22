@@ -1,7 +1,7 @@
 // A session owns its signalling peers and exactly one data channel, including during play.
 (() => {
   'use strict';
-  const person='temarush-p7-', room='temarush-r7-', tag='tr-party-7';
+  const person='temarush-p8-', room='temarush-r8-', tag='tr-party-8';
   const digits=n=>String(10**(n-1)+Math.floor(Math.random()*9*10**(n-1)));
   const isID=x=>typeof x==='string'&&/^[1-9]\d{7}$/.test(x);
   const isCode=x=>typeof x==='string'&&/^[1-9]\d{5}$/.test(x);
@@ -104,7 +104,7 @@
       return '<button class="'+(primary?'primary':'ghost')+'" id="du-'+id+'">'+text+'</button>';
     }
     const click=(id,fn)=>{const b=$('du-'+id);if(b)b.onclick=fn};
-    const link=()=>location.origin+location.pathname+'?v=7#join='+code;
+    const link=()=>location.origin+location.pathname+'?v=8#join='+code;
     async function copy(value){
       try{await navigator.clipboard.writeText(value);notice('Скопировано')}
       catch{window.prompt('Скопируй приглашение',value)}
